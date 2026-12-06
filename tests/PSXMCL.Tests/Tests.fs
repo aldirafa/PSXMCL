@@ -151,6 +151,96 @@ let ``unit helpers validate their arguments`` () =
     Assert.Throws<ArgumentException>(fun () -> FinalFantasyTactics.withUnitNickname (Array.zeroCreate 3) u |> ignore)
     |> ignore
 
+[<Fact>]
+let ``every unit field can be edited with a helper and survives a save round trip`` () =
+    let mc = loadCard ()
+    let fft = FinalFantasyTactics.load mc.Files.[0]
+    let original = fft.Units.[1]
+
+    let jobLevels = Array.init 10 (fun i -> byte (i + 1))
+    let unlocked = [| 1uy; 2uy; 3uy |]
+    let abilities = Array.init 57 (fun i -> byte (i + 7))
+
+    let edited =
+        original
+        |> FinalFantasyTactics.withUnitCharacterIdentity 0x81uy
+        |> FinalFantasyTactics.withUnitPartyId 3uy
+        |> FinalFantasyTactics.withUnitPalette 2uy
+        |> FinalFantasyTactics.withUnitGenderFlags 0x44uy
+        |> FinalFantasyTactics.withUnitBirthday 0x1ABus
+        |> FinalFantasyTactics.withUnitZodiac FinalFantasyTactics.ZodiacSign.Pisces
+        |> FinalFantasyTactics.withUnitSecondarySkillset 9uy
+        |> FinalFantasyTactics.withUnitReactionAbility 0x0123us
+        |> FinalFantasyTactics.withUnitSupportAbility 0x0145us
+        |> FinalFantasyTactics.withUnitMovementAbility 0x0167us
+        |> FinalFantasyTactics.withUnitNameId 0x0102us
+        |> FinalFantasyTactics.withUnitUnlockedJobs unlocked
+        |> FinalFantasyTactics.withUnitJobAbilities abilities
+        |> FinalFantasyTactics.withUnitJobLevels jobLevels
+
+    // Source arrays are copied, so later changes to them do not leak in.
+    jobLevels.[0] <- 99uy
+    Assert.Equal(1uy, edited.JobLevels.[0])
+
+    let saved = FinalFantasyTactics.toSaveFile (FinalFantasyTactics.withUnit 1 edited fft) mc.Files.[0]
+    let u = (FinalFantasyTactics.load saved).Units.[1]
+    Assert.Equal(0x81uy, u.CharacterIdentity)
+    Assert.Equal(3uy, u.PartyId)
+    Assert.Equal(2uy, u.Palette)
+    Assert.Equal(0x44uy, u.GenderFlags)
+    Assert.Equal(0x1ABus, u.Birthday)
+    Assert.Equal(FinalFantasyTactics.ZodiacSign.Pisces, u.Zodiac)
+    Assert.Equal(9uy, u.SecondarySkillset)
+    Assert.Equal(0x0123us, u.ReactionAbility)
+    Assert.Equal(0x0145us, u.SupportAbility)
+    Assert.Equal(0x0167us, u.MovementAbility)
+    Assert.Equal(0x0102us, u.NameId)
+    Assert.Equal<byte[]>(unlocked, u.UnlockedJobs)
+    Assert.Equal<byte[]>(abilities, u.JobAbilities)
+    Assert.Equal<byte[]>(Array.init 10 (fun i -> byte (i + 1)), u.JobLevels)
+
+[<Fact>]
+let ``save-level helpers edit a copy and survive a save round trip`` () =
+    let mc = loadCard ()
+    let fft = FinalFantasyTactics.load mc.Files.[0]
+    let table = Array.init 256 (fun i -> byte (i % 7))
+
+    let edited =
+        fft
+        |> FinalFantasyTactics.withMapPosition 12uy
+        |> FinalFantasyTactics.withPlayerOptions [| 1uy; 2uy; 3uy; 4uy |]
+        |> FinalFantasyTactics.withPlayerInventory table
+        |> FinalFantasyTactics.withFurShopInventory table
+        |> FinalFantasyTactics.withFurShopQuantity 0x2Auy 55uy
+
+    Assert.NotEqual(12uy, fft.MapPosition)
+
+    let r = FinalFantasyTactics.load (FinalFantasyTactics.toSaveFile edited mc.Files.[0])
+    Assert.Equal(12uy, r.MapPosition)
+    Assert.Equal<byte[]>([| 1uy; 2uy; 3uy; 4uy |], r.PlayerOptions)
+    Assert.Equal<byte[]>(table, r.PlayerInventory)
+    Assert.Equal(55uy, r.FurShopInventory.[0x2A])
+    Assert.Equal(table.[1], r.FurShopInventory.[1])
+
+[<Fact>]
+let ``new helpers validate their arguments`` () =
+    let fft = FinalFantasyTactics.load (loadCard ()).Files.[0]
+    let u = fft.Units.[0]
+    Assert.Throws<ArgumentOutOfRangeException>(fun () -> FinalFantasyTactics.withUnitBirthday 0x200us u |> ignore)
+    |> ignore
+    Assert.Throws<ArgumentException>(fun () -> FinalFantasyTactics.withUnitJobLevels (Array.zeroCreate 9) u |> ignore)
+    |> ignore
+    Assert.Throws<ArgumentException>(fun () -> FinalFantasyTactics.withUnitJobAbilities (Array.zeroCreate 56) u |> ignore)
+    |> ignore
+    Assert.Throws<ArgumentException>(fun () -> FinalFantasyTactics.withUnitUnlockedJobs (Array.zeroCreate 4) u |> ignore)
+    |> ignore
+    Assert.Throws<ArgumentException>(fun () -> FinalFantasyTactics.withPlayerOptions (Array.zeroCreate 3) fft |> ignore)
+    |> ignore
+    Assert.Throws<ArgumentException>(fun () -> FinalFantasyTactics.withPlayerInventory (Array.zeroCreate 255) fft |> ignore)
+    |> ignore
+    Assert.Throws<ArgumentException>(fun () -> FinalFantasyTactics.withFurShopInventory (Array.zeroCreate 257) fft |> ignore)
+    |> ignore
+
 // ── Strings ───────────────────────────────────────────────────────────────────
 
 [<Fact>]
@@ -215,3 +305,21 @@ let ``gender flags can be set and cleared`` () =
 let ``palette 5 is the shadows palette`` () =
     Assert.Equal(Some FinalFantasyTacticsEnums.Palette.Shadows, FinalFantasyTacticsEnums.tryPalette 5uy)
     Assert.Equal(None, FinalFantasyTacticsEnums.tryPalette 6uy)
+
+[<Fact>]
+let ``typed unit helpers set identity, palette and one gender flag`` () =
+    let u = (FinalFantasyTactics.load (loadCard ()).Files.[0]).Units.[1]
+    let before = u.GenderFlags
+
+    let edited =
+        u
+        |> FinalFantasyTacticsEnums.setUnitIdentity FinalFantasyTacticsEnums.CharacterIdentity.GenericFemale
+        |> FinalFantasyTacticsEnums.setUnitPalette FinalFantasyTacticsEnums.Palette.Shadows
+        |> FinalFantasyTacticsEnums.setUnitGenderFlag FinalFantasyTacticsEnums.GenderFlags.IsEgg true
+
+    Assert.Equal(0x81uy, edited.CharacterIdentity)
+    Assert.Equal(5uy, edited.Palette)
+    Assert.Equal(before ||| 0x04uy, edited.GenderFlags)
+
+    let cleared = FinalFantasyTacticsEnums.setUnitGenderFlag FinalFantasyTacticsEnums.GenderFlags.IsEgg false edited
+    Assert.Equal(before &&& ~~~0x04uy, cleared.GenderFlags)

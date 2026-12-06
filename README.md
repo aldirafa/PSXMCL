@@ -154,8 +154,11 @@ MemoryCard.Write("save_modified.mcd", MemoryCard.WithFileData(saveFile, card))
 
 </details>
 
-Save-level helpers: `WithMainCharName`, `WithMainCharJob`, `WithMainCharLevel`, `WithSaveDate`, `WithGameTime`, `WithUnit`, `WithInventoryQuantity`.
-Unit-level helpers: `WithUnitLevel`, `WithUnitJob`, `WithUnitExperience`, `WithUnitBraveFaith`, `WithUnitStats`, `WithUnitNickname`, `WithUnitJobJp`.
+Every field of a save and of a unit can be edited from C# and VB:
+
+- **Save:** `WithMainCharName`, `WithMainCharJob`, `WithMainCharLevel`, `WithSaveDate`, `WithGameTime`, `WithMapPosition`, `WithUnit`, `WithInventoryQuantity`, `WithPlayerInventory`, `WithFurShopQuantity`, `WithFurShopInventory`, `WithPlayerOptions`.
+- **Unit:** `WithUnitLevel`, `WithUnitJob`, `WithUnitExperience`, `WithUnitBraveFaith`, `WithUnitStats`, `WithUnitNickname`, `WithUnitJobJp`, `WithUnitCharacterIdentity`, `WithUnitPartyId`, `WithUnitPalette`, `WithUnitGenderFlags`, `WithUnitBirthday`, `WithUnitZodiac`, `WithUnitSecondarySkillset`, `WithUnitReactionAbility`, `WithUnitSupportAbility`, `WithUnitMovementAbility`, `WithUnitNameId`, `WithUnitUnlockedJobs`, `WithUnitJobAbilities`, `WithUnitJobLevels`.
+- **Typed, in `FinalFantasyTacticsEnums`:** `SetEquipment`, `SetAbility`, `SetUnitIdentity`, `SetUnitPalette`, `SetUnitGenderFlag`.
 
 ## Good to know
 

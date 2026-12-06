@@ -60,6 +60,7 @@ Dim saveAs = Sub(path As String, edited As FinalFantasyTactics.FftSaveData)
 - [Find a unit by name and edit it](#find-a-unit-by-name-and-edit-it)
 - [Set JP for a job](#set-jp-for-a-job)
 - [Change a unit's equipment and abilities](#change-a-units-equipment-and-abilities)
+- [Change identity, palette and gender flags](#change-identity-palette-and-gender-flags)
 - [Set raw stats](#set-raw-stats)
 - [Stock an item in the inventory](#stock-an-item-in-the-inventory)
 - [Work with bytes instead of files](#work-with-bytes-instead-of-files)
@@ -243,6 +244,49 @@ saveAs("save_modified.mcd", FinalFantasyTactics.WithUnit(0, unit, fft))
 </details>
 
 Item names for any ID come from `FinalFantasyTacticsStrings.getItemName`. `isKnownAbilityRange` checks that an ability ID is within the documented `0x0000` to `0x01FF`.
+
+## Change identity, palette and gender flags
+
+```fsharp
+let unit =
+    fft.Units.[1]
+    |> FinalFantasyTacticsEnums.setUnitIdentity FinalFantasyTacticsEnums.CharacterIdentity.GenericFemale
+    |> FinalFantasyTacticsEnums.setUnitPalette FinalFantasyTacticsEnums.Palette.Shadows
+    |> FinalFantasyTacticsEnums.setUnitGenderFlag FinalFantasyTacticsEnums.GenderFlags.Male false
+    |> FinalFantasyTacticsEnums.setUnitGenderFlag FinalFantasyTacticsEnums.GenderFlags.Female true
+
+fft |> FinalFantasyTactics.withUnit 1 unit |> saveAs "save_modified.mcd"
+```
+
+<details>
+<summary><b>C#</b></summary>
+
+```csharp
+var unit = FinalFantasyTacticsEnums.SetUnitIdentity(FinalFantasyTacticsEnums.CharacterIdentity.GenericFemale, fft.Units[1]);
+unit = FinalFantasyTacticsEnums.SetUnitPalette(FinalFantasyTacticsEnums.Palette.Shadows, unit);
+unit = FinalFantasyTacticsEnums.SetUnitGenderFlag(FinalFantasyTacticsEnums.GenderFlags.Male, false, unit);
+unit = FinalFantasyTacticsEnums.SetUnitGenderFlag(FinalFantasyTacticsEnums.GenderFlags.Female, true, unit);
+
+SaveAs("save_modified.mcd", FinalFantasyTactics.WithUnit(1, unit, fft));
+```
+
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+Dim unit = FinalFantasyTacticsEnums.SetUnitIdentity(FinalFantasyTacticsEnums.CharacterIdentity.GenericFemale, fft.Units(1))
+unit = FinalFantasyTacticsEnums.SetUnitPalette(FinalFantasyTacticsEnums.Palette.Shadows, unit)
+unit = FinalFantasyTacticsEnums.SetUnitGenderFlag(FinalFantasyTacticsEnums.GenderFlags.Male, False, unit)
+unit = FinalFantasyTacticsEnums.SetUnitGenderFlag(FinalFantasyTacticsEnums.GenderFlags.Female, True, unit)
+
+saveAs("save_modified.mcd", FinalFantasyTactics.WithUnit(1, unit, fft))
+```
+
+</details>
+
+Each flag helper changes one bit and keeps the rest. Other raw setters, all on `FinalFantasyTactics`: `WithUnitCharacterIdentity`, `WithUnitPalette`, `WithUnitGenderFlags`, `WithUnitPartyId`, `WithUnitBirthday` (at most `0x1FF`), `WithUnitZodiac`, `WithUnitSecondarySkillset`.
 
 ## Set raw stats
 

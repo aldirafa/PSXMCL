@@ -180,3 +180,18 @@ module FinalFantasyTacticsEnums =
     /// </summary>
     [<CompiledName("IsKnownAbilityRange")>]
     let isKnownAbilityRange (abilityId: AbilityId) = abilityId <= 0x01FFus
+
+    /// <summary>Returns a copy of a unit with its character identity changed.</summary>
+    [<CompiledName("SetUnitIdentity")>]
+    let setUnitIdentity (identity: CharacterIdentity) (unit: FinalFantasyTactics.UnitStats) =
+        FinalFantasyTactics.withUnitCharacterIdentity (characterIdentityValue identity) unit
+
+    /// <summary>Returns a copy of a unit with its palette changed.</summary>
+    [<CompiledName("SetUnitPalette")>]
+    let setUnitPalette (palette: Palette) (unit: FinalFantasyTactics.UnitStats) =
+        FinalFantasyTactics.withUnitPalette (paletteValue palette) unit
+
+    /// <summary>Returns a copy of a unit with one gender/flag bit set or cleared; other bits are kept.</summary>
+    [<CompiledName("SetUnitGenderFlag")>]
+    let setUnitGenderFlag (flag: GenderFlags) (enabled: bool) (unit: FinalFantasyTactics.UnitStats) =
+        FinalFantasyTactics.withUnitGenderFlags (setGenderFlag flag enabled unit.GenderFlags) unit

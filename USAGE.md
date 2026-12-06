@@ -275,6 +275,59 @@ string zodiacName = FinalFantasyTacticsStrings.GetZodiacName(FinalFantasyTactics
 Console.WriteLine($"{itemName} / {jobName} / {zodiacName}");
 ```
 
+## 7. Edit a single unit
+
+`WithUnit*` helpers return an edited copy of a `UnitStats`; put it back with `WithUnit`.
+Available: `WithUnitLevel`, `WithUnitJob`, `WithUnitExperience`, `WithUnitBraveFaith`,
+`WithUnitStats` (raw HP/MP/SP/PA/MA, 24-bit), `WithUnitNickname`, `WithUnitJobJp`.
+
+### F#
+
+```fsharp
+open PSXMCL
+
+let memoryCard = MemoryCard.read "save.mcd"
+let fft = FinalFantasyTactics.load memoryCard.Files.[0]
+
+let editedUnit =
+    fft.Units.[0]
+    |> FinalFantasyTactics.withUnitLevel 99uy
+    |> FinalFantasyTactics.withUnitBraveFaith 70uy 70uy
+    |> FinalFantasyTactics.withUnitNickname (FinalFantasyTacticsStrings.encodeUnitNickname "Boss")
+
+let editedFft = FinalFantasyTactics.withUnit 0 editedUnit fft
+```
+
+### Visual Basic .NET
+
+```vb
+Imports PSXMCL
+
+Dim card = MemoryCard.Read("save.mcd")
+Dim fft = FinalFantasyTactics.Load(card.Files(0))
+
+Dim editedUnit = FinalFantasyTactics.WithUnitLevel(99, fft.Units(0))
+editedUnit = FinalFantasyTactics.WithUnitBraveFaith(70, 70, editedUnit)
+editedUnit = FinalFantasyTactics.WithUnitNickname(FinalFantasyTacticsStrings.EncodeUnitNickname("Boss"), editedUnit)
+
+Dim editedFft = FinalFantasyTactics.WithUnit(0, editedUnit, fft)
+```
+
+### C#
+
+```csharp
+using PSXMCL;
+
+var memoryCard = MemoryCard.Read("save.mcd");
+var fft = FinalFantasyTactics.Load(memoryCard.Files[0]);
+
+var editedUnit = FinalFantasyTactics.WithUnitLevel(99, fft.Units[0]);
+editedUnit = FinalFantasyTactics.WithUnitBraveFaith(70, 70, editedUnit);
+editedUnit = FinalFantasyTactics.WithUnitNickname(FinalFantasyTacticsStrings.EncodeUnitNickname("Boss"), editedUnit);
+
+var editedFft = FinalFantasyTactics.WithUnit(0, editedUnit, fft);
+```
+
 ## Notes
 
 - `FinalFantasyTactics` works with parsed save data, not raw memory-card sectors.

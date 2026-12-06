@@ -547,3 +547,95 @@ module FinalFantasyTactics =
         let inventory = Array.copy fft.PlayerInventory
         inventory.[int itemId] <- quantity
         { fft with PlayerInventory = inventory }
+
+    // ── Unit edit helpers ─────────────────────────────────────────────────────────
+    //
+    // Same idea as the save-level helpers above, but for a single roster unit. Combine
+    // them with `withUnit` to put the edited unit back into the save. Arrays are copied,
+    // so the original unit is never modified.
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its level replaced.</summary>
+    /// <param name="level">New level.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitLevel")>]
+    let withUnitLevel (level: byte) (unit: UnitStats) = { unit with Level = level }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its current job replaced.</summary>
+    /// <param name="jobId">New job ID.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitJob")>]
+    let withUnitJob (jobId: byte) (unit: UnitStats) = { unit with JobId = jobId }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its experience replaced.</summary>
+    /// <param name="experience">New experience value.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitExperience")>]
+    let withUnitExperience (experience: byte) (unit: UnitStats) = { unit with Experience = experience }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its Brave and Faith replaced.</summary>
+    /// <param name="brave">New Brave value.</param>
+    /// <param name="faith">New Faith value.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitBraveFaith")>]
+    let withUnitBraveFaith (brave: byte) (faith: byte) (unit: UnitStats) =
+        { unit with
+            Brave = brave
+            Faith = faith }
+
+    /// <summary>
+    /// Returns a copy of <paramref name="unit"/> with its raw HP, MP, SP, PA and MA replaced.
+    /// </summary>
+    /// <param name="hp">Raw HP (24-bit).</param>
+    /// <param name="mp">Raw MP (24-bit).</param>
+    /// <param name="sp">Raw SP (24-bit).</param>
+    /// <param name="pa">Raw PA (24-bit).</param>
+    /// <param name="ma">Raw MA (24-bit).</param>
+    /// <param name="unit">The unit to copy.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException">Thrown when a value does not fit in 24 bits (above 0xFFFFFF).</exception>
+    [<CompiledName("WithUnitStats")>]
+    let withUnitStats (hp: uint32) (mp: uint32) (sp: uint32) (pa: uint32) (ma: uint32) (unit: UnitStats) =
+        for name, v in [ "hp", hp; "mp", mp; "sp", sp; "pa", pa; "ma", ma ] do
+            if v > 0xFFFFFFu then
+                raise (ArgumentOutOfRangeException(name, v, "Raw stats are stored in 24 bits (max 0xFFFFFF)."))
+
+        { unit with
+            RawHp = hp
+            RawMp = mp
+            RawSp = sp
+            RawPa = pa
+            RawMa = ma }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its nickname bytes replaced.</summary>
+    /// <param name="nickname">
+    /// Exactly 16 raw bytes, e.g. from <see cref="FinalFantasyTacticsStrings.encodeUnitNickname"/>.
+    /// </param>
+    /// <param name="unit">The unit to copy.</param>
+    /// <exception cref="System.ArgumentException">Thrown when <paramref name="nickname"/> is not 16 bytes long.</exception>
+    [<CompiledName("WithUnitNickname")>]
+    let withUnitNickname (nickname: byte[]) (unit: UnitStats) =
+        if isNull nickname || nickname.Length <> 16 then
+            invalidArg "nickname" "Nickname must be exactly 16 bytes."
+
+        { unit with Nickname = Array.copy nickname }
+
+    /// <summary>
+    /// Returns a copy of <paramref name="unit"/> in which the current and total JP of one job are set.
+    /// </summary>
+    /// <param name="jobIndex">Job slot 0-19 (Base, Chemist, Knight, …, Dancer, Mime).</param>
+    /// <param name="jp">Current JP for that job.</param>
+    /// <param name="totalJp">Total accumulated JP for that job.</param>
+    /// <param name="unit">The unit to copy.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException">Thrown when <paramref name="jobIndex"/> is outside 0-19.</exception>
+    [<CompiledName("WithUnitJobJp")>]
+    let withUnitJobJp (jobIndex: int) (jp: uint16) (totalJp: uint16) (unit: UnitStats) =
+        if jobIndex < 0 || jobIndex >= 20 then
+            raise (ArgumentOutOfRangeException("jobIndex", jobIndex, "Job slot must be 0-19."))
+
+        let current = Array.copy unit.JobJp
+        let total = Array.copy unit.TotalJobJp
+        current.[jobIndex] <- jp
+        total.[jobIndex] <- totalJp
+
+        { unit with
+            JobJp = current
+            TotalJobJp = total }

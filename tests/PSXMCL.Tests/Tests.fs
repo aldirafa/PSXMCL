@@ -112,6 +112,45 @@ let ``load rejects data that is too short`` () =
     let file = { (loadCard ()).Files.[0] with Data = Array.zeroCreate 100 }
     Assert.Throws<ArgumentException>(fun () -> FinalFantasyTactics.load file |> ignore) |> ignore
 
+[<Fact>]
+let ``unit helpers edit a copy and survive a save round trip`` () =
+    let mc = loadCard ()
+    let fft = FinalFantasyTactics.load mc.Files.[0]
+    let original = fft.Units.[0]
+
+    let edited =
+        original
+        |> FinalFantasyTactics.withUnitLevel 50uy
+        |> FinalFantasyTactics.withUnitBraveFaith 70uy 65uy
+        |> FinalFantasyTactics.withUnitStats 500u 200u 8u 9u 10u
+        |> FinalFantasyTactics.withUnitNickname (FinalFantasyTacticsStrings.encodeUnitNickname "Bob")
+        |> FinalFantasyTactics.withUnitJobJp 3 1234us 5678us
+
+    // The original is untouched, including its arrays.
+    Assert.Equal(original.Level, fft.Units.[0].Level)
+    Assert.NotEqual(1234us, fft.Units.[0].JobJp.[3])
+
+    let saved = FinalFantasyTactics.toSaveFile (FinalFantasyTactics.withUnit 0 edited fft) mc.Files.[0]
+    let u = (FinalFantasyTactics.load saved).Units.[0]
+    Assert.Equal(50uy, u.Level)
+    Assert.Equal(70uy, u.Brave)
+    Assert.Equal(65uy, u.Faith)
+    Assert.Equal(500u, u.RawHp)
+    Assert.Equal(10u, u.RawMa)
+    Assert.Equal("Bob", FinalFantasyTacticsStrings.getUnitNickname u.Nickname)
+    Assert.Equal(1234us, u.JobJp.[3])
+    Assert.Equal(5678us, u.TotalJobJp.[3])
+
+[<Fact>]
+let ``unit helpers validate their arguments`` () =
+    let u = (FinalFantasyTactics.load (loadCard ()).Files.[0]).Units.[0]
+    Assert.Throws<ArgumentOutOfRangeException>(fun () -> FinalFantasyTactics.withUnitStats 0x1000000u 0u 0u 0u 0u u |> ignore)
+    |> ignore
+    Assert.Throws<ArgumentOutOfRangeException>(fun () -> FinalFantasyTactics.withUnitJobJp 20 0us 0us u |> ignore)
+    |> ignore
+    Assert.Throws<ArgumentException>(fun () -> FinalFantasyTactics.withUnitNickname (Array.zeroCreate 3) u |> ignore)
+    |> ignore
+
 // ── Strings ───────────────────────────────────────────────────────────────────
 
 [<Fact>]

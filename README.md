@@ -121,7 +121,9 @@ MemoryCard.Write("save_modified.mcd", updatedMemoryCard);
 ```
 
 Available helpers: `WithMainCharName`, `WithMainCharJob`, `WithMainCharLevel`, `WithSaveDate`,
-`WithGameTime`, `WithUnit`, `WithInventoryQuantity`. In F# you can also use `{ fft with ... }`.
+`WithGameTime`, `WithUnit`, `WithInventoryQuantity`. For a single unit there are `WithUnitLevel`,
+`WithUnitJob`, `WithUnitExperience`, `WithUnitBraveFaith`, `WithUnitStats`, `WithUnitNickname` and
+`WithUnitJobJp` (see [USAGE.md](USAGE.md)). In F# you can also use `{ fft with ... }`.
 
 > **Names:** FFT does not store text as ASCII, it uses its own character table. Use
 > `FinalFantasyTacticsStrings.encodeMainCharacterName` / `getMainCharacterName` (letters, digits

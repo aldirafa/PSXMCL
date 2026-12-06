@@ -1,8 +1,8 @@
 # Cookbook
 
-Short recipes for common edits. Each one shows F# and C#. Visual Basic .NET uses the same calls as C#, with VB syntax; see [USAGE.md](https://github.com/aldirafa/PSXMCL/blob/main/USAGE.md) for complete VB programs.
+Short recipes for common edits. Each one shows F#, with C# and Visual Basic .NET folded underneath. Complete programs are in [USAGE.md](https://github.com/aldirafa/PSXMCL/blob/main/USAGE.md).
 
-Every recipe assumes this setup:
+Every recipe assumes this setup (in VB, put the recipe code inside a `Sub Main()`; `Imports` lines go at the top of the file):
 
 ```fsharp
 open PSXMCL
@@ -15,6 +15,9 @@ let saveAs path (edited: FinalFantasyTactics.FftSaveData) =
     let saveFile = FinalFantasyTactics.toSaveFile edited card.Files.[0]
     card |> MemoryCard.withFileData saveFile |> MemoryCard.write path
 ```
+
+<details>
+<summary><b>C#</b></summary>
 
 ```csharp
 using PSXMCL;
@@ -29,6 +32,26 @@ void SaveAs(string path, FinalFantasyTactics.FftSaveData edited)
     MemoryCard.Write(path, MemoryCard.WithFileData(saveFile, card));
 }
 ```
+
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+Imports PSXMCL
+
+Dim card = MemoryCard.Read("save.mcd")
+Dim fft = FinalFantasyTactics.Load(card.Files(0))
+
+' Write an edited save to a new file (used at the end of the recipes below)
+Dim saveAs = Sub(path As String, edited As FinalFantasyTactics.FftSaveData)
+                 Dim saveFile = FinalFantasyTactics.ToSaveFile(edited, card.Files(0))
+                 MemoryCard.Write(path, MemoryCard.WithFileData(saveFile, card))
+             End Sub
+```
+
+</details>
 
 **Recipes**
 
@@ -50,6 +73,9 @@ for f in card.Files do
     printfn "%s | %s | blocks %A | %d bytes" f.DirectoryEntry.FileName title f.BlockIndices f.Data.Length
 ```
 
+<details>
+<summary><b>C#</b></summary>
+
 ```csharp
 foreach (var f in card.Files)
 {
@@ -57,6 +83,20 @@ foreach (var f in card.Files)
     Console.WriteLine($"{f.DirectoryEntry.FileName} | {title} | blocks {string.Join(",", f.BlockIndices)} | {f.Data.Length} bytes");
 }
 ```
+
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+For Each f In card.Files
+    Dim title = If(f.TitleFrame IsNot Nothing, f.TitleFrame.Value.Title, "(no title)")
+    Console.WriteLine($"{f.DirectoryEntry.FileName} | {title} | blocks {String.Join(",", f.BlockIndices)} | {f.Data.Length} bytes")
+Next
+```
+
+</details>
 
 `TitleFrame` is an `option` in F#. In C# a missing title is `null`.
 
@@ -71,12 +111,29 @@ let unit =
 fft |> FinalFantasyTactics.withUnit 1 unit |> saveAs "save_modified.mcd"
 ```
 
+<details>
+<summary><b>C#</b></summary>
+
 ```csharp
 var unit = FinalFantasyTactics.WithUnitLevel(50, fft.Units[1]);
 unit = FinalFantasyTactics.WithUnitNickname(FinalFantasyTacticsStrings.EncodeUnitNickname("Boss"), unit);
 
 SaveAs("save_modified.mcd", FinalFantasyTactics.WithUnit(1, unit, fft));
 ```
+
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+Dim unit = FinalFantasyTactics.WithUnitLevel(50, fft.Units(1))
+unit = FinalFantasyTactics.WithUnitNickname(FinalFantasyTacticsStrings.EncodeUnitNickname("Boss"), unit)
+
+saveAs("save_modified.mcd", FinalFantasyTactics.WithUnit(1, unit, fft))
+```
+
+</details>
 
 `withUnit` takes the roster index (0 to 19) and throws `ArgumentOutOfRangeException` for anything else. Nicknames hold up to 15 characters.
 
@@ -92,6 +149,9 @@ let ramza = fft.Units.[index] |> FinalFantasyTactics.withUnitBraveFaith 70uy 70u
 fft |> FinalFantasyTactics.withUnit index ramza |> saveAs "save_modified.mcd"
 ```
 
+<details>
+<summary><b>C#</b></summary>
+
 ```csharp
 var index = Array.FindIndex(fft.Units, u =>
     FinalFantasyTacticsStrings.GetCharacterIdentityName(u.CharacterIdentity) == "Ramza (Chapter 2/3)");
@@ -99,6 +159,21 @@ var index = Array.FindIndex(fft.Units, u =>
 var ramza = FinalFantasyTactics.WithUnitBraveFaith(70, 70, fft.Units[index]);
 SaveAs("save_modified.mcd", FinalFantasyTactics.WithUnit(index, ramza, fft));
 ```
+
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+Dim index = Array.FindIndex(fft.Units, Function(u) _
+    FinalFantasyTacticsStrings.GetCharacterIdentityName(u.CharacterIdentity) = "Ramza (Chapter 2/3)")
+
+Dim ramza = FinalFantasyTactics.WithUnitBraveFaith(70, 70, fft.Units(index))
+saveAs("save_modified.mcd", FinalFantasyTactics.WithUnit(index, ramza, fft))
+```
+
+</details>
 
 Generic recruits all share `0x80` (male) or `0x81` (female), so match them on `JobId`, `Nickname` or position instead. `Array.findIndex` and `FindIndex` throw if nothing matches; use `Array.tryFindIndex` in F# if the unit might be missing.
 
@@ -110,10 +185,25 @@ let unit = fft.Units.[0] |> FinalFantasyTactics.withUnitJobJp 3 2000us 2000us
 fft |> FinalFantasyTactics.withUnit 0 unit |> saveAs "save_modified.mcd"
 ```
 
+<details>
+<summary><b>C#</b></summary>
+
 ```csharp
 var unit = FinalFantasyTactics.WithUnitJobJp(3, 2000, 2000, fft.Units[0]);
 SaveAs("save_modified.mcd", FinalFantasyTactics.WithUnit(0, unit, fft));
 ```
+
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+Dim unit = FinalFantasyTactics.WithUnitJobJp(3, 2000, 2000, fft.Units(0))
+saveAs("save_modified.mcd", FinalFantasyTactics.WithUnit(0, unit, fft))
+```
+
+</details>
 
 JP is a `uint16`. The job index is the position in the 20-job table, not the job ID.
 
@@ -128,12 +218,29 @@ let unit =
 fft |> FinalFantasyTactics.withUnit 0 unit |> saveAs "save_modified.mcd"
 ```
 
+<details>
+<summary><b>C#</b></summary>
+
 ```csharp
 var unit = FinalFantasyTacticsEnums.SetEquipment(FinalFantasyTacticsEnums.EquipmentSlot.Head, 0x90, fft.Units[0]);
 unit = FinalFantasyTacticsEnums.SetAbility(FinalFantasyTacticsEnums.AbilitySlot.Reaction, 0x003A, unit);
 
 SaveAs("save_modified.mcd", FinalFantasyTactics.WithUnit(0, unit, fft));
 ```
+
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+Dim unit = FinalFantasyTacticsEnums.SetEquipment(FinalFantasyTacticsEnums.EquipmentSlot.Head, &H90, fft.Units(0))
+unit = FinalFantasyTacticsEnums.SetAbility(FinalFantasyTacticsEnums.AbilitySlot.Reaction, &H3A, unit)
+
+saveAs("save_modified.mcd", FinalFantasyTactics.WithUnit(0, unit, fft))
+```
+
+</details>
 
 Item names for any ID come from `FinalFantasyTacticsStrings.getItemName`. `isKnownAbilityRange` checks that an ability ID is within the documented `0x0000` to `0x01FF`.
 
@@ -145,10 +252,25 @@ let unit = fft.Units.[0] |> FinalFantasyTactics.withUnitStats 4000u 400u 100u 80
 fft |> FinalFantasyTactics.withUnit 0 unit |> saveAs "save_modified.mcd"
 ```
 
+<details>
+<summary><b>C#</b></summary>
+
 ```csharp
 var unit = FinalFantasyTactics.WithUnitStats(4000, 400, 100, 800, 800, fft.Units[0]);
 SaveAs("save_modified.mcd", FinalFantasyTactics.WithUnit(0, unit, fft));
 ```
+
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+Dim unit = FinalFantasyTactics.WithUnitStats(4000, 400, 100, 800, 800, fft.Units(0))
+saveAs("save_modified.mcd", FinalFantasyTactics.WithUnit(0, unit, fft))
+```
+
+</details>
 
 These are the stored values, not the stats shown in game. A value above `0xFFFFFF` throws `ArgumentOutOfRangeException`.
 
@@ -159,9 +281,23 @@ These are the stored values, not the stats shown in game. A value above `0xFFFFF
 fft |> FinalFantasyTactics.withInventoryQuantity 0x01uy 99uy |> saveAs "save_modified.mcd"
 ```
 
+<details>
+<summary><b>C#</b></summary>
+
 ```csharp
 SaveAs("save_modified.mcd", FinalFantasyTactics.WithInventoryQuantity(0x01, 99, fft));
 ```
+
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+saveAs("save_modified.mcd", FinalFantasyTactics.WithInventoryQuantity(&H1, 99, fft))
+```
+
+</details>
 
 The inventory is 256 bytes with one byte per item ID, so the quantity is capped by the byte (255). The game's own cap is 99.
 
@@ -175,11 +311,29 @@ let card2 = MemoryCard.readFromBytes bytes
 let out   : byte[] = MemoryCard.writeToBytes card2
 ```
 
+<details>
+<summary><b>C#</b></summary>
+
 ```csharp
 byte[] bytes = File.ReadAllBytes("save.mcd");
 var card2 = MemoryCard.ReadFromBytes(bytes);
 byte[] output = MemoryCard.WriteToBytes(card2);
 ```
+
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+Imports System.IO
+
+Dim bytes As Byte() = File.ReadAllBytes("save.mcd")
+Dim card2 = MemoryCard.ReadFromBytes(bytes)
+Dim output As Byte() = MemoryCard.WriteToBytes(card2)
+```
+
+</details>
 
 `readFromBytes` throws `ArgumentException` unless the input is exactly 131 072 bytes. `writeToBytes` returns a copy.
 
@@ -191,11 +345,29 @@ let same = (MemoryCard.withFileData saveFile card |> MemoryCard.writeToBytes) = 
 printfn "identical: %b" same
 ```
 
+<details>
+<summary><b>C#</b></summary>
+
 ```csharp
 var saveFile = FinalFantasyTactics.ToSaveFile(fft, card.Files[0]);
 var same = MemoryCard.WriteToBytes(MemoryCard.WithFileData(saveFile, card)).SequenceEqual(card.RawData);
 Console.WriteLine($"identical: {same}");
 ```
+
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+Imports System.Linq
+
+Dim roundTrip = FinalFantasyTactics.ToSaveFile(fft, card.Files(0))
+Dim same = MemoryCard.WriteToBytes(MemoryCard.WithFileData(roundTrip, card)).SequenceEqual(card.RawData)
+Console.WriteLine($"identical: {same}")
+```
+
+</details>
 
 Loading and saving without edits should reproduce the card byte for byte. If it does not, please [open an issue](https://github.com/aldirafa/PSXMCL/issues).
 

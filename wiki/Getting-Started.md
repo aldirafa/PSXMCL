@@ -24,6 +24,9 @@ let fft  = FinalFantasyTactics.load card.Files.[0]
 printfn "%s" (FinalFantasyTacticsStrings.getMainCharacterName fft.MainCharName)
 ```
 
+<details>
+<summary><b>C#</b></summary>
+
 ```csharp
 using PSXMCL;
 
@@ -33,6 +36,11 @@ var fft = FinalFantasyTactics.Load(card.Files[0]);
 Console.WriteLine(FinalFantasyTacticsStrings.GetMainCharacterName(fft.MainCharName));
 ```
 
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
 ```vb
 Imports PSXMCL
 
@@ -41,6 +49,8 @@ Dim fft = FinalFantasyTactics.Load(card.Files(0))
 
 Console.WriteLine(FinalFantasyTacticsStrings.GetMainCharacterName(fft.MainCharName))
 ```
+
+</details>
 
 `card.Files` lists every save on the card, so `Files.[0]` is the first one. If the card holds several games, check each file's `TitleFrame` or `DirectoryEntry.FileName` first (see the [Cookbook](Cookbook#list-the-files-on-a-card)).
 
@@ -54,6 +64,30 @@ let edited = fft |> FinalFantasyTactics.withMainCharLevel 99uy
 let saveFile = FinalFantasyTactics.toSaveFile edited card.Files.[0]
 card |> MemoryCard.withFileData saveFile |> MemoryCard.write "save_modified.mcd"
 ```
+
+<details>
+<summary><b>C#</b></summary>
+
+```csharp
+var edited = FinalFantasyTactics.WithMainCharLevel(99, fft);
+
+var saveFile = FinalFantasyTactics.ToSaveFile(edited, card.Files[0]);
+MemoryCard.Write("save_modified.mcd", MemoryCard.WithFileData(saveFile, card));
+```
+
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+Dim edited = FinalFantasyTactics.WithMainCharLevel(99, fft)
+
+Dim saveFile = FinalFantasyTactics.ToSaveFile(edited, card.Files(0))
+MemoryCard.Write("save_modified.mcd", MemoryCard.WithFileData(saveFile, card))
+```
+
+</details>
 
 The six steps are always the same: `read`, `load`, edit, `toSaveFile`, `withFileData`, `write`. See the diagram in the [README](https://github.com/aldirafa/PSXMCL#edit-a-save).
 

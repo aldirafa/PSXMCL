@@ -1,0 +1,123 @@
+# FFT Save Format
+
+Byte layout of the Final Fantasy Tactics save that `FinalFantasyTactics.load` parses. Implemented in [`FinalFantasyTactics.fs`](https://github.com/aldirafa/PSXMCL/blob/main/FinalFantasyTactics.fs).
+
+The layout follows the community documentation on the [FFHacktics wiki](https://ffhacktics.com/wiki/Memory_Card_Format). That page counts offsets from the start of the whole memory-card block. PSXMCL counts from the start of `SaveFile.Data`, which comes after the title and icon frames, so every offset here is the wiki offset minus `0x100`.
+
+`SaveFile.Data` is 7 936 bytes. `load` needs at least 7 048 bytes (`0x1B84` + 4) and throws `ArgumentException` for anything shorter.
+
+## Save-level fields
+
+| Offset | Size | `FftSaveData` field | Notes |
+| --- | --- | --- | --- |
+| 0x0001 | 17 | `MainCharName` | FFT text, see below |
+| 0x0012 | 1 | `MainCharJob` | Job ID |
+| 0x0013 | 1 | `MainCharLevel` | |
+| 0x0014 | 2 | `SaveDate` | Month, day |
+| 0x0016 | 1 | `MapPosition` | |
+| 0x0020 | 4 | `GameTime` | Little endian |
+| 0x0384 | 20 × 224 | `Units` | Roster, 0xE0 bytes each |
+| 0x1504 | 256 | `PlayerInventory` | One byte per item ID, value is the quantity |
+| 0x1604 | 256 | `FurShopInventory` | Same layout |
+| 0x1B84 | 4 | `PlayerOptions` | |
+
+`RawData` keeps a full copy of the save, and `toSaveFile` writes edits on top of that copy. Bytes PSXMCL does not model are therefore written back exactly as they were read.
+
+## Unit record
+
+Each unit is 224 bytes (`FinalFantasyTactics.UnitSize`). Offsets are inside the unit.
+
+| Offset | Size | `UnitStats` field | Notes |
+| --- | --- | --- | --- |
+| 0x00 | 1 | `CharacterIdentity` | See [identity values](#character-identity) |
+| 0x01 | 1 | `PartyId` | `0xFF` means not on the formation screen |
+| 0x02 | 1 | `JobId` | |
+| 0x03 | 1 | `Palette` | See [palettes](#palette) |
+| 0x04 | 1 | `GenderFlags` | See [flags](#gender-flags) |
+| 0x05 | 1 | `Birthday` (low 8 bits) | 9-bit day of year, bit 8 is in byte 0x06 |
+| 0x06 | 1 | `Zodiac`, `Birthday` bit 8 | Zodiac in the upper nibble, birthday bit 8 in bit 0 |
+| 0x07 | 1 | `SecondarySkillset` | |
+| 0x08 | 2 | `ReactionAbility` | Little endian |
+| 0x0A | 2 | `SupportAbility` | Little endian |
+| 0x0C | 2 | `MovementAbility` | Little endian |
+| 0x0E | 1 | `Head` | Equipment item ID |
+| 0x0F | 1 | `Body` | |
+| 0x10 | 1 | `Accessory` | |
+| 0x11 | 1 | `RightHandWeapon` | |
+| 0x12 | 1 | `RightHandShield` | |
+| 0x13 | 1 | `LeftHandWeapon` | |
+| 0x14 | 1 | `LeftHandShield` | |
+| 0x15 | 1 | `Experience` | |
+| 0x16 | 1 | `Level` | |
+| 0x17 | 1 | `Brave` | |
+| 0x18 | 1 | `Faith` | |
+| 0x19 | 3 | `RawHp` | 24-bit little endian |
+| 0x1C | 3 | `RawMp` | 24-bit |
+| 0x1F | 3 | `RawSp` | 24-bit |
+| 0x22 | 3 | `RawPa` | 24-bit |
+| 0x25 | 3 | `RawMa` | 24-bit |
+| 0x28 | 3 | `UnlockedJobs` | Bit-packed, 20 jobs |
+| 0x2B | 57 | `JobAbilities` | 19 jobs × 3 bytes (action 1 to 8, action 9 to 16, reaction/support/movement), Mime not included |
+| 0x64 | 10 | `JobLevels` | Two jobs per byte, high nibble first |
+| 0x6E | 40 | `JobJp` | 20 × `uint16`, current JP, Base to Mime |
+| 0x96 | 40 | `TotalJobJp` | 20 × `uint16`, total JP |
+| 0xBE | 16 | `Nickname` | FFT text |
+| 0xCE | 2 | `NameId` | Little endian |
+
+The unit's own `RawData` (all 224 bytes) is the base for writing. Bits 1 to 3 of byte 0x06 are undocumented; PSXMCL preserves them when it writes the zodiac and birthday back.
+
+`RawHp` to `RawMa` are the stored values, not the numbers shown in game. Values above `0xFFFFFF` are rejected by `withUnitStats`.
+
+### Character identity
+
+| Value | Meaning |
+| --- | --- |
+| `0x01` to `0x49` | Special (story) characters. Several characters have one ID per incarnation, for example `0x02` is Ramza in chapters 2 and 3 and `0x16` and `0x22` are both Mustadio. |
+| `0x80` | Generic male |
+| `0x81` | Generic female |
+| `0x82` | Monster |
+
+`FinalFantasyTacticsStrings.getCharacterIdentityName` returns the name. An ID it does not know comes back as `Character 0x%02X`. The IDs match the special-character sprite and job IDs in the GameShark handbook.
+
+The `CharacterIdentity` enum holds common constants only. It is not exhaustive, so treat the field as a raw byte.
+
+### Palette
+
+| Value | `Palette` |
+| --- | --- |
+| 0 | `Default` |
+| 1 | `Hokuten` |
+| 2 | `Nanten` |
+| 3 | `DeathCorps` |
+| 4 | `GlabadosChurch` |
+| 5 | `Shadows` (renders the sprite black) |
+
+`tryPalette` returns `None` for other values.
+
+### Gender flags
+
+| Bit | Mask | Flag |
+| --- | --- | --- |
+| 7 | `0x80` | `Male` |
+| 6 | `0x40` | `Female` |
+| 5 | `0x20` | `Monster` |
+| 4 | `0x10` | `JoinAfterEvent` |
+| 3 | `0x08` | `LoadFormation` |
+| 2 | `0x04` | `IsEgg` |
+| 0 | `0x01` | `SaveFormation` |
+
+`FinalFantasyTacticsEnums.hasGenderFlag` and `setGenderFlag` work on the raw byte.
+
+## FFT text encoding
+
+FFT does not use ASCII. Names and nicknames are fixed-length fields in the game's own table:
+
+| Bytes | Character |
+| --- | --- |
+| `0x00` to `0x09` | `0` to `9` |
+| `0x0A` to `0x23` | `A` to `Z` |
+| `0x24` to `0x3D` | `a` to `z` |
+| `0xFA` | space |
+| `0xFE` | end of text |
+
+`encodeMainCharacterName` fills 17 bytes and `encodeUnitNickname` fills 16. Both write the text, then `0xFE`, then pad with `0xFA`, so at most 16 and 15 characters fit. Characters outside the table become spaces. `getMainCharacterName` and `getUnitNickname` stop at the first `0xFE`.

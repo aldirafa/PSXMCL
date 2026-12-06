@@ -1,6 +1,26 @@
 # Usage
 
-This document shows a few common flows for working with PSXMCL.
+Step-by-step scenarios for PSXMCL. Every scenario is shown in F#, Visual Basic .NET and C# (some F#-only helpers are noted where they apply).
+
+Install the package first:
+
+```bash
+dotnet add package PSXMCL
+```
+
+**Contents**
+
+1. [Read an FFT save from a memory card](#1-read-an-fft-save-from-a-memory-card)
+2. [Show inventory and fur-shop items](#2-show-inventory-and-fur-shop-items)
+3. [Build a unit summary for a roster screen](#3-build-a-unit-summary-for-a-roster-screen)
+4. [Edit a save and write it back](#4-edit-a-save-and-write-it-back)
+5. [Use enum-oriented edit helpers](#5-use-enum-oriented-edit-helpers)
+6. [Use lookup helpers directly](#6-use-lookup-helpers-directly)
+7. [Edit a single unit](#7-edit-a-single-unit)
+
+> **Using C# or VB?** F# records cannot be copied with `with` from those languages. Use the `With...` helpers on `FinalFantasyTactics`; each returns an updated copy and never mutates the original. A tuple property such as `SaveDate` is read as `Item1` / `Item2`.
+
+Short recipes live in the [wiki cookbook](https://github.com/aldirafa/PSXMCL/wiki/Cookbook).
 
 ## 1. Read an FFT save from a memory card
 
@@ -332,4 +352,7 @@ var editedFft = FinalFantasyTactics.WithUnit(0, editedUnit, fft);
 
 - `FinalFantasyTactics` works with parsed save data, not raw memory-card sectors.
 - `FinalFantasyTacticsStrings` is intentionally presentation-only and does not mutate data.
-- If you need additional display helpers for abilities, equipment slots, or character identities, they can be added alongside the current lookup functions.
+- Values are not range-checked: level, Brave and Faith limits are left to the application that uses the library.
+- Input that cannot be written safely (wrong card size, block index outside 1 to 15, wrong save-data length, a unit index outside the roster) throws an `ArgumentException` or `ArgumentOutOfRangeException`.
+- FFT stores text in its own character table. Always go through `encodeMainCharacterName`, `encodeUnitNickname` and the matching `get...` functions.
+- Need another display helper, such as for abilities or equipment slots? It can be added next to the current lookup functions. Open an issue or a pull request.

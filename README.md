@@ -1,138 +1,177 @@
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Y0F020WAJC)
+<p align="center">
+  <img src="./assets/readme/hero.svg" width="100%" alt="PSXMCL: a .NET library to read, edit and write PlayStation memory cards and Final Fantasy Tactics saves. A 16-block memory card shows the directory in block 0 and the FFT save in block 1.">
+</p>
 
-# PSXMCL
+<p align="center">
+  <a href="https://www.nuget.org/packages/PSXMCL"><img src="https://img.shields.io/nuget/v/PSXMCL?color=8B7CFF&label=NuGet" alt="NuGet version"></a>
+  <a href="https://github.com/aldirafa/PSXMCL/actions/workflows/ci.yml"><img src="https://github.com/aldirafa/PSXMCL/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://github.com/aldirafa/PSXMCL/wiki"><img src="https://img.shields.io/badge/docs-wiki-F2C14E" alt="Wiki"></a>
+  <a href="https://ko-fi.com/Y0F020WAJC"><img src="https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
+</p>
 
-PSXMCL is a small .NET library for reading, editing, and writing PlayStation memory card data, with a focused Final Fantasy Tactics save-data layer on top.
+PSXMCL opens a PlayStation memory card image, hands you the Final Fantasy Tactics save inside it as typed records, and writes the edited card back. It works from F#, C# and Visual Basic .NET.
 
-The core pieces are:
+```bash
+dotnet add package PSXMCL
+```
 
-- `MemoryCard` for reading and writing PSX Memory Card files. We tested it using `.mcd` files, but in theory it should also work with other formats.
-- `FinalFantasyTactics` for parsing FFT save data into typed records.
-- `FinalFantasyTacticsEnums` for enum-oriented edit helpers (palette, gender flags, equipment/ability slots, and typed IDs).
-- `FinalFantasyTacticsStrings` for converting parsed FFT values into displayable text.
+## See it work
 
-XML documentation is enabled, so consumers should see IntelliSense documentation in IDEs when the package is referenced.
-
-## Quick Start
-
-### F#
+Point it at a `.mcd` file and read what is in there:
 
 ```fsharp
 open PSXMCL
 
-let mc = MemoryCard.read "save.mcd"
-let fft = FinalFantasyTactics.load mc.Files.[0]
+let card = MemoryCard.read "Final Fantasy Tactics_1.mcd"
+let fft  = FinalFantasyTactics.load card.Files.[0]
 
-let mainName = FinalFantasyTacticsStrings.getMainCharacterName fft.MainCharName
-let firstItemName = FinalFantasyTacticsStrings.getItemName fft.PlayerInventory.[1]
-let firstJobName = FinalFantasyTacticsStrings.getJobName fft.MainCharJob
+printfn "%s, %s, level %d"
+    (FinalFantasyTacticsStrings.getMainCharacterName fft.MainCharName)
+    (FinalFantasyTacticsStrings.getJobName fft.MainCharJob)
+    fft.MainCharLevel
+
+for unit in fft.Units |> Array.truncate 3 do
+    printfn "%s" (FinalFantasyTacticsStrings.formatUnitSummary unit)
 ```
 
-### Visual Basic .NET
+Output, from the sample card in this repository:
 
-```vb
-Imports PSXMCL
-
-Dim mc = MemoryCard.Read("save.mcd")
-Dim fft = FinalFantasyTactics.Load(mc.Files(0))
-
-Dim mainName = FinalFantasyTacticsStrings.GetMainCharacterName(fft.MainCharName)
-Dim firstItemName = FinalFantasyTacticsStrings.GetItemName(fft.PlayerInventory(1))
-Dim firstJobName = FinalFantasyTacticsStrings.GetJobName(fft.MainCharJob)
+```text
+Ramza, Squire, level 99
+Ramza (Chapter 2/3) - Squire
+Male - Oracle
+Male - Chemist
 ```
 
-### C#
+<details>
+<summary><b>C#</b></summary>
 
 ```csharp
+using System.Linq;
 using PSXMCL;
 
-var mc = MemoryCard.Read("save.mcd");
-var fft = FinalFantasyTactics.Load(mc.Files[0]);
+var card = MemoryCard.Read("Final Fantasy Tactics_1.mcd");
+var fft = FinalFantasyTactics.Load(card.Files[0]);
 
-var mainName = FinalFantasyTacticsStrings.GetMainCharacterName(fft.MainCharName);
-var firstItemName = FinalFantasyTacticsStrings.GetItemName(fft.PlayerInventory[1]);
-var firstJobName = FinalFantasyTacticsStrings.GetJobName(fft.MainCharJob);
+Console.WriteLine($"{FinalFantasyTacticsStrings.GetMainCharacterName(fft.MainCharName)}, " +
+                  $"{FinalFantasyTacticsStrings.GetJobName(fft.MainCharJob)}, level {fft.MainCharLevel}");
+
+foreach (var unit in fft.Units.Take(3))
+    Console.WriteLine(FinalFantasyTacticsStrings.FormatUnitSummary(unit));
 ```
 
-## Editing Flow
+</details>
 
-1. Read a memory card with `MemoryCard.read`.
-2. Parse the FFT save with `FinalFantasyTactics.load`.
-3. Modify the parsed `FftSaveData` record.
-4. Serialize it back with `FinalFantasyTactics.toSaveFile`.
-5. Write the updated card with `MemoryCard.write`.
+<details>
+<summary><b>Visual Basic .NET</b></summary>
 
-The following code snippet demonstrates a simple edit flow where we change the main character's name and job, then write it back to a new file.
+```vb
+Imports System.Linq
+Imports PSXMCL
 
-### F#
+Dim card = MemoryCard.Read("Final Fantasy Tactics_1.mcd")
+Dim fft = FinalFantasyTactics.Load(card.Files(0))
+
+Console.WriteLine(FinalFantasyTacticsStrings.GetMainCharacterName(fft.MainCharName) & ", " &
+                  FinalFantasyTacticsStrings.GetJobName(fft.MainCharJob) & ", level " & fft.MainCharLevel)
+
+For Each unit In fft.Units.Take(3)
+    Console.WriteLine(FinalFantasyTacticsStrings.FormatUnitSummary(unit))
+Next
+```
+
+</details>
+
+## What is inside
+
+| Module | What it does |
+| --- | --- |
+| `MemoryCard` | Reads and writes 128 KB card images: directory, title frame, icon frames and each file's data. Tested with `.mcd` files. |
+| `FinalFantasyTactics` | Parses an FFT save block into typed records: main character, roster units, inventory, fur shop, options. Unknown bytes survive a round trip. |
+| `FinalFantasyTacticsEnums` | Typed helpers for palettes, gender flags, equipment slots and ability slots. |
+| `FinalFantasyTacticsStrings` | Turns raw values into text: item, job and zodiac names, character identities, FFT's own text encoding. |
+
+XML documentation ships with the package, so IntelliSense works out of the box.
+
+## Edit a save
+
+<p align="center">
+  <img src="./assets/readme/workflow.svg" width="100%" alt="Edit flow in six steps: MemoryCard.read, FinalFantasyTactics.load, edit fields, FinalFantasyTactics.toSaveFile, MemoryCard.withFileData, MemoryCard.write.">
+</p>
+
+Nothing is mutated in place. Every edit returns an updated copy, and the original card stays as it was until you write a new file.
 
 ```fsharp
 open PSXMCL
 
-let mc = MemoryCard.read "save.mcd"
-let fft = FinalFantasyTactics.load mc.Files.[0]
+let card = MemoryCard.read "save.mcd"
+let fft  = FinalFantasyTactics.load card.Files.[0]
 
-// Modify the save data
-let updatedFft =
+let edited =
     { fft with
         MainCharName = FinalFantasyTacticsStrings.encodeMainCharacterName "John"
-        MainCharJob = 0x05uy }
+        MainCharJob  = 0x05uy }
 
-let updatedSaveFile = FinalFantasyTactics.toSaveFile updatedFft mc.Files.[0]
-let updatedMemoryCard = MemoryCard.withFileData updatedSaveFile mc
-MemoryCard.write "save_modified.mcd" updatedMemoryCard
+let saveFile = FinalFantasyTactics.toSaveFile edited card.Files.[0]
+card |> MemoryCard.withFileData saveFile |> MemoryCard.write "save_modified.mcd"
 ```
 
-### Visual Basic .NET
+F# records cannot be copied with `with` from C# or VB, so `FinalFantasyTactics` has `With...` helpers that do the same job:
 
-F# records cannot be copied with `with` from VB.NET or C#, so use the `With...` helpers on
-`FinalFantasyTactics`. Each one returns an updated copy (the original is never mutated).
-
-```vb
-Imports PSXMCL
-
-Dim mc = MemoryCard.Read("save.mcd")
-Dim fft = FinalFantasyTactics.Load(mc.Files(0))
-
-' Modify the save data
-Dim updatedFft = FinalFantasyTactics.WithMainCharName(FinalFantasyTacticsStrings.EncodeMainCharacterName("John"), fft)
-updatedFft = FinalFantasyTactics.WithMainCharJob(&H5, updatedFft)
-
-Dim updatedSaveFile = FinalFantasyTactics.ToSaveFile(updatedFft, mc.Files(0))
-Dim updatedMemoryCard = MemoryCard.WithFileData(updatedSaveFile, mc)
-MemoryCard.Write("save_modified.mcd", updatedMemoryCard)
-```
-
-### C#
+<details>
+<summary><b>C#</b></summary>
 
 ```csharp
 using PSXMCL;
 
-var mc = MemoryCard.Read("save.mcd");
-var fft = FinalFantasyTactics.Load(mc.Files[0]);
+var card = MemoryCard.Read("save.mcd");
+var fft = FinalFantasyTactics.Load(card.Files[0]);
 
-// Modify the save data
-var updatedFft = FinalFantasyTactics.WithMainCharName(FinalFantasyTacticsStrings.EncodeMainCharacterName("John"), fft);
-updatedFft = FinalFantasyTactics.WithMainCharJob(0x05, updatedFft);
+var edited = FinalFantasyTactics.WithMainCharName(FinalFantasyTacticsStrings.EncodeMainCharacterName("John"), fft);
+edited = FinalFantasyTactics.WithMainCharJob(0x05, edited);
 
-var updatedSaveFile = FinalFantasyTactics.ToSaveFile(updatedFft, mc.Files[0]);
-var updatedMemoryCard = MemoryCard.WithFileData(updatedSaveFile, mc);
-MemoryCard.Write("save_modified.mcd", updatedMemoryCard);
+var saveFile = FinalFantasyTactics.ToSaveFile(edited, card.Files[0]);
+MemoryCard.Write("save_modified.mcd", MemoryCard.WithFileData(saveFile, card));
 ```
 
-Available helpers: `WithMainCharName`, `WithMainCharJob`, `WithMainCharLevel`, `WithSaveDate`,
-`WithGameTime`, `WithUnit`, `WithInventoryQuantity`. For a single unit there are `WithUnitLevel`,
-`WithUnitJob`, `WithUnitExperience`, `WithUnitBraveFaith`, `WithUnitStats`, `WithUnitNickname` and
-`WithUnitJobJp` (see [USAGE.md](USAGE.md)). In F# you can also use `{ fft with ... }`.
+</details>
 
-> **Names:** FFT does not store text as ASCII, it uses its own character table. Use
-> `FinalFantasyTacticsStrings.encodeMainCharacterName` / `getMainCharacterName` (letters, digits
-> and spaces are supported) rather than writing ASCII bytes yourself.
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+Imports PSXMCL
+
+Dim card = MemoryCard.Read("save.mcd")
+Dim fft = FinalFantasyTactics.Load(card.Files(0))
+
+Dim edited = FinalFantasyTactics.WithMainCharName(FinalFantasyTacticsStrings.EncodeMainCharacterName("John"), fft)
+edited = FinalFantasyTactics.WithMainCharJob(&H5, edited)
+
+Dim saveFile = FinalFantasyTactics.ToSaveFile(edited, card.Files(0))
+MemoryCard.Write("save_modified.mcd", MemoryCard.WithFileData(saveFile, card))
+```
+
+</details>
+
+Save-level helpers: `WithMainCharName`, `WithMainCharJob`, `WithMainCharLevel`, `WithSaveDate`, `WithGameTime`, `WithUnit`, `WithInventoryQuantity`.
+Unit-level helpers: `WithUnitLevel`, `WithUnitJob`, `WithUnitExperience`, `WithUnitBraveFaith`, `WithUnitStats`, `WithUnitNickname`, `WithUnitJobJp`.
+
+## Good to know
+
+- **FFT text is not ASCII.** Names use the game's own character table. Use `encodeMainCharacterName` and `getMainCharacterName` (letters, digits and spaces) instead of writing bytes yourself.
+- **Values are not clamped.** PSXMCL does not enforce level, Brave or Faith limits. Your app decides what is allowed.
+- **Bad input fails loudly.** A card of the wrong size, a block outside 1 to 15, or save data of the wrong length throws an `ArgumentException` rather than writing a broken card.
+- **Damaged cards still open.** A cyclic or out-of-range block chain stops cleanly instead of throwing.
 
 ## Documentation
 
-- See [USAGE.md](USAGE.md) for practical scenarios and snippets.
-- See [FinalFantasyTactics.fs](FinalFantasyTactics.fs) for the save-data model.
-- See [FinalFantasyTactics.Enums.fs](FinalFantasyTactics.Enums.fs) for enum-style edit helpers.
-- See [FinalFantasyTactics.Strings.fs](FinalFantasyTactics.Strings.fs) for display helpers.
-- See [MemoryCard.fs](MemoryCard.fs) for raw memory-card I/O.
+| | |
+| --- | --- |
+| [USAGE.md](USAGE.md) | Step-by-step scenarios in F#, C# and VB |
+| [Wiki](https://github.com/aldirafa/PSXMCL/wiki) | Getting started, card and save format reference, cookbook, FAQ, contributing |
+| [Source](MemoryCard.fs) | [`MemoryCard.fs`](MemoryCard.fs) · [`FinalFantasyTactics.fs`](FinalFantasyTactics.fs) · [`.Enums.fs`](FinalFantasyTactics.Enums.fs) · [`.Strings.fs`](FinalFantasyTactics.Strings.fs) |
+
+## Support
+
+PSXMCL is a hobby project. If it saved you some time, you can [buy me a coffee on Ko-fi](https://ko-fi.com/Y0F020WAJC).

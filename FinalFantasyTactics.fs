@@ -536,6 +536,57 @@ module FinalFantasyTactics =
         units.[index] <- unit
         { fft with Units = units }
 
+    /// <summary>Returns a copy of <paramref name="fft"/> with the party map position replaced.</summary>
+    /// <param name="position">New map position.</param>
+    /// <param name="fft">The save data to copy.</param>
+    [<CompiledName("WithMapPosition")>]
+    let withMapPosition (position: byte) (fft: FftSaveData) = { fft with MapPosition = position }
+
+    /// <summary>Returns a copy of <paramref name="fft"/> with the 4 player-option bytes replaced.</summary>
+    /// <param name="options">Exactly 4 bytes.</param>
+    /// <param name="fft">The save data to copy.</param>
+    /// <exception cref="System.ArgumentException">Thrown when <paramref name="options"/> is not 4 bytes long.</exception>
+    [<CompiledName("WithPlayerOptions")>]
+    let withPlayerOptions (options: byte[]) (fft: FftSaveData) =
+        if isNull options || options.Length <> PlayerOptionsSize then
+            invalidArg "options" (sprintf "Player options must be exactly %d bytes." PlayerOptionsSize)
+
+        { fft with PlayerOptions = Array.copy options }
+
+    /// <summary>Returns a copy of <paramref name="fft"/> with the whole player inventory table replaced.</summary>
+    /// <param name="inventory">Exactly 256 bytes, one quantity per item ID.</param>
+    /// <param name="fft">The save data to copy.</param>
+    /// <exception cref="System.ArgumentException">Thrown when <paramref name="inventory"/> is not 256 bytes long.</exception>
+    [<CompiledName("WithPlayerInventory")>]
+    let withPlayerInventory (inventory: byte[]) (fft: FftSaveData) =
+        if isNull inventory || inventory.Length <> InventorySize then
+            invalidArg "inventory" (sprintf "Inventory must be exactly %d bytes." InventorySize)
+
+        { fft with PlayerInventory = Array.copy inventory }
+
+    /// <summary>Returns a copy of <paramref name="fft"/> with the whole fur-shop inventory table replaced.</summary>
+    /// <param name="inventory">Exactly 256 bytes, one quantity per item ID.</param>
+    /// <param name="fft">The save data to copy.</param>
+    /// <exception cref="System.ArgumentException">Thrown when <paramref name="inventory"/> is not 256 bytes long.</exception>
+    [<CompiledName("WithFurShopInventory")>]
+    let withFurShopInventory (inventory: byte[]) (fft: FftSaveData) =
+        if isNull inventory || inventory.Length <> InventorySize then
+            invalidArg "inventory" (sprintf "Inventory must be exactly %d bytes." InventorySize)
+
+        { fft with FurShopInventory = Array.copy inventory }
+
+    /// <summary>
+    /// Returns a copy of <paramref name="fft"/> in which the fur-shop quantity of one item is set.
+    /// </summary>
+    /// <param name="itemId">Item ID (the index into the fur-shop table).</param>
+    /// <param name="quantity">New quantity.</param>
+    /// <param name="fft">The save data to copy.</param>
+    [<CompiledName("WithFurShopQuantity")>]
+    let withFurShopQuantity (itemId: byte) (quantity: byte) (fft: FftSaveData) =
+        let inventory = Array.copy fft.FurShopInventory
+        inventory.[int itemId] <- quantity
+        { fft with FurShopInventory = inventory }
+
     /// <summary>
     /// Returns a copy of <paramref name="fft"/> in which the player inventory quantity of one item is set.
     /// </summary>
@@ -639,3 +690,112 @@ module FinalFantasyTactics =
         { unit with
             JobJp = current
             TotalJobJp = total }
+
+    // ── More unit edit helpers (identity, flags, zodiac, abilities, job tables) ───
+    //
+    // Equipment and ability slots can also be set with FinalFantasyTacticsEnums.setEquipment
+    // and setAbility. Typed variants for identity, palette and gender flags live there too.
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its character identity byte replaced.</summary>
+    /// <param name="identity">New value.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitCharacterIdentity")>]
+    let withUnitCharacterIdentity (identity: byte) (unit: UnitStats) = { unit with CharacterIdentity = identity }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its party ID (0xFF = not on the formation screen) replaced.</summary>
+    /// <param name="partyId">New value.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitPartyId")>]
+    let withUnitPartyId (partyId: byte) (unit: UnitStats) = { unit with PartyId = partyId }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its palette index replaced.</summary>
+    /// <param name="palette">New value.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitPalette")>]
+    let withUnitPalette (palette: byte) (unit: UnitStats) = { unit with Palette = palette }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its raw gender/flag byte replaced.</summary>
+    /// <param name="flags">New value.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitGenderFlags")>]
+    let withUnitGenderFlags (flags: byte) (unit: UnitStats) = { unit with GenderFlags = flags }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its birthday (day of year) replaced.</summary>
+    /// <param name="birthday">Day-of-year value; stored in 9 bits, so at most 0x1FF.</param>
+    /// <param name="unit">The unit to copy.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException">Thrown when <paramref name="birthday"/> is above 0x1FF.</exception>
+    [<CompiledName("WithUnitBirthday")>]
+    let withUnitBirthday (birthday: uint16) (unit: UnitStats) =
+        if birthday > 0x1FFus then
+            raise (ArgumentOutOfRangeException("birthday", birthday, "Birthday is stored in 9 bits (max 0x1FF)."))
+
+        { unit with Birthday = birthday }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its zodiac sign replaced.</summary>
+    /// <param name="zodiac">New value.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitZodiac")>]
+    let withUnitZodiac (zodiac: ZodiacSign) (unit: UnitStats) = { unit with Zodiac = zodiac }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its secondary skillset ID replaced.</summary>
+    /// <param name="skillset">New value.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitSecondarySkillset")>]
+    let withUnitSecondarySkillset (skillset: byte) (unit: UnitStats) = { unit with SecondarySkillset = skillset }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its reaction ability ID replaced.</summary>
+    /// <param name="abilityId">New value.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitReactionAbility")>]
+    let withUnitReactionAbility (abilityId: uint16) (unit: UnitStats) = { unit with ReactionAbility = abilityId }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its support ability ID replaced.</summary>
+    /// <param name="abilityId">New value.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitSupportAbility")>]
+    let withUnitSupportAbility (abilityId: uint16) (unit: UnitStats) = { unit with SupportAbility = abilityId }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its movement ability ID replaced.</summary>
+    /// <param name="abilityId">New value.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitMovementAbility")>]
+    let withUnitMovementAbility (abilityId: uint16) (unit: UnitStats) = { unit with MovementAbility = abilityId }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its name ID replaced.</summary>
+    /// <param name="nameId">New value.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitNameId")>]
+    let withUnitNameId (nameId: uint16) (unit: UnitStats) = { unit with NameId = nameId }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its unlocked-jobs flags replaced.</summary>
+    /// <param name="unlockedJobs">Exactly 3 bytes.</param>
+    /// <param name="unit">The unit to copy.</param>
+    /// <exception cref="System.ArgumentException">Thrown when <paramref name="unlockedJobs"/> is not 3 bytes long.</exception>
+    [<CompiledName("WithUnitUnlockedJobs")>]
+    let withUnitUnlockedJobs (unlockedJobs: byte[]) (unit: UnitStats) =
+        if isNull unlockedJobs || unlockedJobs.Length <> 3 then
+            invalidArg "unlockedJobs" "Unlocked-jobs flags must be exactly 3 bytes."
+
+        { unit with UnlockedJobs = Array.copy unlockedJobs }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its job action-ability and R/S/M learn flags replaced.</summary>
+    /// <param name="jobAbilities">Exactly 57 bytes.</param>
+    /// <param name="unit">The unit to copy.</param>
+    /// <exception cref="System.ArgumentException">Thrown when <paramref name="jobAbilities"/> is not 57 bytes long.</exception>
+    [<CompiledName("WithUnitJobAbilities")>]
+    let withUnitJobAbilities (jobAbilities: byte[]) (unit: UnitStats) =
+        if isNull jobAbilities || jobAbilities.Length <> 57 then
+            invalidArg "jobAbilities" "Job action-ability and R/S/M learn flags must be exactly 57 bytes."
+
+        { unit with JobAbilities = Array.copy jobAbilities }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its packed job levels replaced.</summary>
+    /// <param name="jobLevels">Exactly 10 bytes.</param>
+    /// <param name="unit">The unit to copy.</param>
+    /// <exception cref="System.ArgumentException">Thrown when <paramref name="jobLevels"/> is not 10 bytes long.</exception>
+    [<CompiledName("WithUnitJobLevels")>]
+    let withUnitJobLevels (jobLevels: byte[]) (unit: UnitStats) =
+        if isNull jobLevels || jobLevels.Length <> 10 then
+            invalidArg "jobLevels" "Packed job levels must be exactly 10 bytes."
+
+        { unit with JobLevels = Array.copy jobLevels }

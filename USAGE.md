@@ -17,6 +17,7 @@ dotnet add package PSXMCL
 5. [Use enum-oriented edit helpers](#5-use-enum-oriented-edit-helpers)
 6. [Use lookup helpers directly](#6-use-lookup-helpers-directly)
 7. [Edit a single unit](#7-edit-a-single-unit)
+8. [Change identity, palette and flags](#8-change-identity-palette-and-flags)
 
 > **Using C# or VB?** F# records cannot be copied with `with` from those languages. Use the `With...` helpers on `FinalFantasyTactics`; each returns an updated copy and never mutates the original. A tuple property such as `SaveDate` is read as `Item1` / `Item2`.
 
@@ -299,7 +300,9 @@ Console.WriteLine($"{itemName} / {jobName} / {zodiacName}");
 
 `WithUnit*` helpers return an edited copy of a `UnitStats`; put it back with `WithUnit`.
 Available: `WithUnitLevel`, `WithUnitJob`, `WithUnitExperience`, `WithUnitBraveFaith`,
-`WithUnitStats` (raw HP/MP/SP/PA/MA, 24-bit), `WithUnitNickname`, `WithUnitJobJp`.
+`WithUnitStats` (raw HP/MP/SP/PA/MA, 24-bit), `WithUnitNickname`, `WithUnitJobJp`, plus the ones in
+[section 8](#8-change-identity-palette-and-flags) and `WithUnitUnlockedJobs`, `WithUnitJobAbilities`,
+`WithUnitJobLevels`, `WithUnitNameId`.
 
 ### F#
 
@@ -346,6 +349,60 @@ editedUnit = FinalFantasyTactics.WithUnitBraveFaith(70, 70, editedUnit);
 editedUnit = FinalFantasyTactics.WithUnitNickname(FinalFantasyTacticsStrings.EncodeUnitNickname("Boss"), editedUnit);
 
 var editedFft = FinalFantasyTactics.WithUnit(0, editedUnit, fft);
+```
+
+## 8. Change identity, palette and flags
+
+Typed helpers in `FinalFantasyTacticsEnums` cover identity, palette and the gender/flag bits; each flag helper changes one bit and keeps the others. Raw versions (`WithUnitCharacterIdentity`, `WithUnitPalette`, `WithUnitGenderFlags`, `WithUnitPartyId`, `WithUnitBirthday`, `WithUnitZodiac`, `WithUnitSecondarySkillset`, `WithUnitReactionAbility`, `WithUnitSupportAbility`, `WithUnitMovementAbility`) live on `FinalFantasyTactics`.
+
+### F#
+
+```fsharp
+open PSXMCL
+
+let memoryCard = MemoryCard.read "save.mcd"
+let fft = FinalFantasyTactics.load memoryCard.Files.[0]
+
+let editedUnit =
+    fft.Units.[1]
+    |> FinalFantasyTacticsEnums.setUnitIdentity FinalFantasyTacticsEnums.CharacterIdentity.GenericFemale
+    |> FinalFantasyTacticsEnums.setUnitPalette FinalFantasyTacticsEnums.Palette.Shadows
+    |> FinalFantasyTacticsEnums.setUnitGenderFlag FinalFantasyTacticsEnums.GenderFlags.Male false
+    |> FinalFantasyTacticsEnums.setUnitGenderFlag FinalFantasyTacticsEnums.GenderFlags.Female true
+
+let editedFft = FinalFantasyTactics.withUnit 1 editedUnit fft
+```
+
+### Visual Basic .NET
+
+```vb
+Imports PSXMCL
+
+Dim card = MemoryCard.Read("save.mcd")
+Dim fft = FinalFantasyTactics.Load(card.Files(0))
+
+Dim editedUnit = FinalFantasyTacticsEnums.SetUnitIdentity(FinalFantasyTacticsEnums.CharacterIdentity.GenericFemale, fft.Units(1))
+editedUnit = FinalFantasyTacticsEnums.SetUnitPalette(FinalFantasyTacticsEnums.Palette.Shadows, editedUnit)
+editedUnit = FinalFantasyTacticsEnums.SetUnitGenderFlag(FinalFantasyTacticsEnums.GenderFlags.Male, False, editedUnit)
+editedUnit = FinalFantasyTacticsEnums.SetUnitGenderFlag(FinalFantasyTacticsEnums.GenderFlags.Female, True, editedUnit)
+
+Dim editedFft = FinalFantasyTactics.WithUnit(1, editedUnit, fft)
+```
+
+### C#
+
+```csharp
+using PSXMCL;
+
+var memoryCard = MemoryCard.Read("save.mcd");
+var fft = FinalFantasyTactics.Load(memoryCard.Files[0]);
+
+var editedUnit = FinalFantasyTacticsEnums.SetUnitIdentity(FinalFantasyTacticsEnums.CharacterIdentity.GenericFemale, fft.Units[1]);
+editedUnit = FinalFantasyTacticsEnums.SetUnitPalette(FinalFantasyTacticsEnums.Palette.Shadows, editedUnit);
+editedUnit = FinalFantasyTacticsEnums.SetUnitGenderFlag(FinalFantasyTacticsEnums.GenderFlags.Male, false, editedUnit);
+editedUnit = FinalFantasyTacticsEnums.SetUnitGenderFlag(FinalFantasyTacticsEnums.GenderFlags.Female, true, editedUnit);
+
+var editedFft = FinalFantasyTactics.WithUnit(1, editedUnit, fft);
 ```
 
 ## Notes

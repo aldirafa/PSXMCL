@@ -1,0 +1,153 @@
+module PSXMCL.Tests
+
+open System
+open System.IO
+open Xunit
+open PSXMCL
+
+let private samplePath = Path.Combine(AppContext.BaseDirectory, "sample.mcd")
+let private loadCard () = MemoryCard.read samplePath
+
+// ── MemoryCard ────────────────────────────────────────────────────────────────
+
+[<Fact>]
+let ``reads the sample card`` () =
+    let mc = loadCard ()
+    Assert.True mc.HeaderValid
+    Assert.Equal(2, mc.Files.Length)
+    Assert.Equal("BATLWL-94221FFTA", mc.Files.[0].DirectoryEntry.FileName)
+    Assert.Equal(7936, mc.Files.[0].Data.Length)
+
+[<Fact>]
+let ``decodes the Shift-JIS title instead of falling back to question marks`` () =
+    let title = (loadCard ()).Files.[0].TitleFrame.Value.Title
+    Assert.DoesNotContain('?', title)
+    Assert.StartsWith("ＦＦＴ", title) // full-width Latin, only possible via Shift-JIS
+
+[<Fact>]
+let ``rejects a card of the wrong size`` () =
+    Assert.Throws<ArgumentException>(fun () -> MemoryCard.readFromBytes (Array.zeroCreate 10) |> ignore)
+    |> ignore
+
+[<Fact>]
+let ``write then read round-trips the raw bytes`` () =
+    let mc = loadCard ()
+    let again = MemoryCard.readFromBytes (MemoryCard.writeToBytes mc)
+    Assert.Equal<byte[]>(mc.RawData, again.RawData)
+
+[<Fact>]
+let ``a cyclic or out-of-range block chain does not throw`` () =
+    let raw = Array.copy (loadCard ()).RawData
+    // Directory entry 1 (Block 0, Frame 1): point NextBlock at itself, then at a bogus block.
+    let setNext value =
+        let frame = 1 * MemoryCard.FrameSize
+        raw.[frame + 8] <- byte (value &&& 0xFF)
+        raw.[frame + 9] <- byte (value >>> 8)
+
+    setNext 0
+    Assert.NotEmpty (MemoryCard.readFromBytes raw).Files
+    setNext 0x1234
+    Assert.NotEmpty (MemoryCard.readFromBytes raw).Files
+
+[<Fact>]
+let ``withFileData rejects data of the wrong length`` () =
+    let mc = loadCard ()
+    let bad = { mc.Files.[0] with Data = Array.zeroCreate 5 }
+    Assert.Throws<ArgumentException>(fun () -> MemoryCard.withFileData bad mc |> ignore) |> ignore
+
+[<Fact>]
+let ``withFileData rejects a file that is not on the card`` () =
+    let mc = loadCard ()
+    let stranger = { mc.Files.[0] with BlockIndices = [| 9 |] }
+    Assert.Throws<ArgumentException>(fun () -> MemoryCard.withFileData stranger mc |> ignore) |> ignore
+
+// ── FinalFantasyTactics ───────────────────────────────────────────────────────
+
+[<Fact>]
+let ``load then toSaveFile reproduces the original save byte for byte`` () =
+    let mc = loadCard ()
+    let file = mc.Files.[0]
+    let fft = FinalFantasyTactics.load file
+    let back = FinalFantasyTactics.toSaveFile fft file
+    Assert.Equal<byte[]>(file.Data, back.Data)
+    let card = MemoryCard.withFileData back mc
+    Assert.Equal<byte[]>(mc.RawData, MemoryCard.writeToBytes card)
+
+[<Fact>]
+let ``edits survive a full write and re-read`` () =
+    let mc = loadCard ()
+    let fft = FinalFantasyTactics.load mc.Files.[0]
+
+    let edited =
+        fft
+        |> FinalFantasyTactics.withMainCharName (FinalFantasyTacticsStrings.encodeMainCharacterName "John")
+        |> FinalFantasyTactics.withMainCharLevel 42uy
+        |> FinalFantasyTactics.withInventoryQuantity 0x01uy 99uy
+
+    let card = MemoryCard.withFileData (FinalFantasyTactics.toSaveFile edited mc.Files.[0]) mc
+    let reread = FinalFantasyTactics.load (MemoryCard.readFromBytes (MemoryCard.writeToBytes card)).Files.[0]
+    Assert.Equal("John", FinalFantasyTacticsStrings.getMainCharacterName reread.MainCharName)
+    Assert.Equal(42uy, reread.MainCharLevel)
+    Assert.Equal(99uy, reread.PlayerInventory.[1])
+
+[<Fact>]
+let ``unit serialisation keeps undocumented bits of the zodiac byte`` () =
+    let fft = FinalFantasyTactics.load (loadCard ()).Files.[0]
+    let u = fft.Units.[0]
+    let raw = Array.copy u.RawData
+    raw.[0x06] <- raw.[0x06] ||| 0x0Euy
+    let fft2 = FinalFantasyTactics.withUnit 0 { u with RawData = raw } fft
+    let saved = FinalFantasyTactics.toSaveFile fft2 (loadCard ()).Files.[0]
+    let reloaded = FinalFantasyTactics.load saved
+    Assert.Equal(0x0Euy, reloaded.Units.[0].RawData.[0x06] &&& 0x0Euy)
+
+[<Fact>]
+let ``withUnit rejects an index outside the roster`` () =
+    let fft = FinalFantasyTactics.load (loadCard ()).Files.[0]
+    Assert.Throws<ArgumentOutOfRangeException>(fun () -> FinalFantasyTactics.withUnit 20 fft.Units.[0] fft |> ignore)
+    |> ignore
+
+[<Fact>]
+let ``load rejects data that is too short`` () =
+    let file = { (loadCard ()).Files.[0] with Data = Array.zeroCreate 100 }
+    Assert.Throws<ArgumentException>(fun () -> FinalFantasyTactics.load file |> ignore) |> ignore
+
+// ── Strings ───────────────────────────────────────────────────────────────────
+
+[<Fact>]
+let ``decodes the main character name from the sample save`` () =
+    let fft = FinalFantasyTactics.load (loadCard ()).Files.[0]
+    Assert.Equal("Ramza", FinalFantasyTacticsStrings.getMainCharacterName fft.MainCharName)
+
+[<Fact>]
+let ``name encoding round-trips and fits the buffer`` () =
+    let encoded = FinalFantasyTacticsStrings.encodeMainCharacterName "Ramza 2"
+    Assert.Equal(17, encoded.Length)
+    Assert.Equal("Ramza 2", FinalFantasyTacticsStrings.getMainCharacterName encoded)
+
+    let long = FinalFantasyTacticsStrings.encodeMainCharacterName (String('a', 40))
+    Assert.Equal(17, long.Length)
+    Assert.Equal(0xFEuy, long.[16])
+    Assert.Equal(16, (FinalFantasyTacticsStrings.getMainCharacterName long).Length)
+
+[<Fact>]
+let ``nickname encoding stays within 16 bytes`` () =
+    let encoded = FinalFantasyTacticsStrings.encodeUnitNickname "Bob"
+    Assert.Equal(16, encoded.Length)
+    Assert.Equal("Bob", FinalFantasyTacticsStrings.getUnitNickname encoded)
+
+[<Fact>]
+let ``formats stacks and unknown ids`` () =
+    Assert.Equal("Dagger x3", FinalFantasyTacticsStrings.formatItemStack 1uy 3uy)
+    Assert.Equal("Dagger", FinalFantasyTacticsStrings.formatItemStack 1uy 0uy)
+    Assert.Equal("01/05", FinalFantasyTacticsStrings.getSaveDateText (1uy, 5uy))
+
+// ── Enums ─────────────────────────────────────────────────────────────────────
+
+[<Fact>]
+let ``gender flags can be set and cleared`` () =
+    let open' = FinalFantasyTacticsEnums.GenderFlags.Male
+    let v = FinalFantasyTacticsEnums.setGenderFlag FinalFantasyTacticsEnums.GenderFlags.IsEgg true (byte open')
+    Assert.True(FinalFantasyTacticsEnums.hasGenderFlag FinalFantasyTacticsEnums.GenderFlags.IsEgg v)
+    let v2 = FinalFantasyTacticsEnums.setGenderFlag FinalFantasyTacticsEnums.GenderFlags.IsEgg false v
+    Assert.Equal(byte open', v2)

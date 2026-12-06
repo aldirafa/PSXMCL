@@ -21,11 +21,22 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Check tag matches project version
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' PSXMCL.fsproj)
+          if [ "v$version" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match <Version> $version in PSXMCL.fsproj"
+            exit 1
+          fi
+
       - name: Build Project
-        run: dotnet build --configuration Release
+        run: dotnet build PSXMCL.fsproj --configuration Release
+
+      - name: Test
+        run: dotnet test tests/PSXMCL.Tests --configuration Release
 
       - name: Pack Library
-        run: dotnet pack --configuration Release --no-build
+        run: dotnet pack PSXMCL.fsproj --configuration Release --no-build
 
       - name: NuGet Login (OIDC to temp API key)
         uses: NuGet/login@v1
@@ -35,4 +46,4 @@ jobs:
 
       - name: Publish to NuGet
         # Pushes using the temporary API key retrieved from the login step
-        run: dotnet nuget push "**/*.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
+        run: dotnet nuget push "bin/Release/*.nupkg" --skip-duplicate --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json

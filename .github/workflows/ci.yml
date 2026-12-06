@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4.2.2
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4.3.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build
+        run: dotnet build PSXMCL.fsproj --configuration Release
+
+      - name: Test
+        run: dotnet test tests/PSXMCL.Tests --configuration Release

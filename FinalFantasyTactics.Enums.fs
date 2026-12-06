@@ -79,14 +79,17 @@ module FinalFantasyTacticsEnums =
         | Movement = 2
 
     /// <summary>Converts a character identity enum value to its raw byte representation.</summary>
+    [<CompiledName("CharacterIdentityValue")>]
     let characterIdentityValue (value: CharacterIdentity) = byte value
 
     /// <summary>Converts a palette enum value to its raw byte representation.</summary>
+    [<CompiledName("PaletteValue")>]
     let paletteValue (value: Palette) = byte value
 
     /// <summary>Attempts to parse a raw palette byte into a known <see cref="Palette"/> value.</summary>
     /// <param name="value">Raw palette byte.</param>
     /// <returns><c>Some palette</c> for known values, otherwise <c>None</c>.</returns>
+    [<CompiledName("TryPalette")>]
     let tryPalette (value: byte) =
         match value with
         | 0uy -> Some Palette.Default
@@ -97,24 +100,29 @@ module FinalFantasyTacticsEnums =
         | _ -> None
 
     /// <summary>Reads raw gender-flag bits as a typed <see cref="GenderFlags"/> value.</summary>
+    [<CompiledName("ToGenderFlags")>]
     let toGenderFlags (value: byte) : GenderFlags =
         LanguagePrimitives.EnumOfValue<byte, GenderFlags> value
 
     /// <summary>Converts typed <see cref="GenderFlags"/> back to the raw save-data byte.</summary>
+    [<CompiledName("FromGenderFlags")>]
     let fromGenderFlags (value: GenderFlags) = byte value
 
     /// <summary>Checks whether a given flag bit is set in the raw gender-flags byte.</summary>
+    [<CompiledName("HasGenderFlag")>]
     let hasGenderFlag (flag: GenderFlags) (value: byte) =
         let current = toGenderFlags value
         (current &&& flag) = flag
 
     /// <summary>Sets or clears a specific gender-flag bit in the raw gender-flags byte.</summary>
+    [<CompiledName("SetGenderFlag")>]
     let setGenderFlag (flag: GenderFlags) (enabled: bool) (value: byte) =
         let current = toGenderFlags value
         let updated = if enabled then current ||| flag else current &&& (~~~flag)
         fromGenderFlags updated
 
     /// <summary>Reads an equipment item ID from a selected unit slot.</summary>
+    [<CompiledName("GetEquipment")>]
     let getEquipment (slot: EquipmentSlot) (unit: FinalFantasyTactics.UnitStats) : ItemId =
         match slot with
         | EquipmentSlot.Head -> unit.Head
@@ -127,6 +135,7 @@ module FinalFantasyTacticsEnums =
         | _ -> invalidArg "slot" "Unsupported equipment slot."
 
     /// <summary>Returns a copy of a unit with the selected equipment slot changed.</summary>
+    [<CompiledName("SetEquipment")>]
     let setEquipment (slot: EquipmentSlot) (itemId: ItemId) (unit: FinalFantasyTactics.UnitStats) =
         match slot with
         | EquipmentSlot.Head -> { unit with Head = itemId }
@@ -139,6 +148,7 @@ module FinalFantasyTacticsEnums =
         | _ -> invalidArg "slot" "Unsupported equipment slot."
 
     /// <summary>Reads an ability ID from the selected unit ability slot.</summary>
+    [<CompiledName("GetAbility")>]
     let getAbility (slot: AbilitySlot) (unit: FinalFantasyTactics.UnitStats) : AbilityId =
         match slot with
         | AbilitySlot.Reaction -> unit.ReactionAbility
@@ -147,6 +157,7 @@ module FinalFantasyTacticsEnums =
         | _ -> invalidArg "slot" "Unsupported ability slot."
 
     /// <summary>Returns a copy of a unit with the selected ability slot changed.</summary>
+    [<CompiledName("SetAbility")>]
     let setAbility (slot: AbilitySlot) (abilityId: AbilityId) (unit: FinalFantasyTactics.UnitStats) =
         match slot with
         | AbilitySlot.Reaction ->
@@ -161,4 +172,5 @@ module FinalFantasyTacticsEnums =
     /// <summary>
     /// Validates whether an ability ID is within the commonly documented FFT range (0x0000-0x01FF).
     /// </summary>
+    [<CompiledName("IsKnownAbilityRange")>]
     let isKnownAbilityRange (abilityId: AbilityId) = abilityId <= 0x01FFus

@@ -1,7 +1,6 @@
 namespace PSXMCL
 
 open System
-open System.Text
 
 /// <summary>
 /// Presentation helpers for Final Fantasy Tactics save data.
@@ -530,23 +529,59 @@ module FinalFantasyTacticsStrings =
            "Job 0xFE"
            "Job 0xFF" |]
 
-    let private trimNulls (value: string) = value.TrimEnd('\u0000')
-
     let private lookup (items: string array) (fallback: string) (index: byte) =
         let i = int index
         if i >= 0 && i < items.Length then items.[i] else fallback
 
-    let private decodeAscii (bytes: byte[]) =
-        Encoding.ASCII.GetString(bytes) |> trimNulls
+    // FFT does not store text as ASCII. Names use the game's own table:
+    //   0x00-0x09 = '0'-'9', 0x0A-0x23 = 'A'-'Z', 0x24-0x3D = 'a'-'z',
+    //   0xFA = space, 0xFE = end of string (anything after it is padding).
+    [<Literal>]
+    let private FftSpace = 0xFAuy
 
-    let private encodeAsciiFixed (length: int) (value: string) =
+    [<Literal>]
+    let private FftTerminator = 0xFEuy
+
+    let private decodeFftChar (b: byte) =
+        if b <= 0x09uy then char (int '0' + int b)
+        elif b <= 0x23uy then char (int 'A' + int b - 0x0A)
+        elif b <= 0x3Duy then char (int 'a' + int b - 0x24)
+        elif b = FftSpace then ' '
+        else '?'
+
+    let private encodeFftChar (c: char) =
+        if c >= '0' && c <= '9' then Some(byte c - byte '0')
+        elif c >= 'A' && c <= 'Z' then Some(byte c - byte 'A' + 0x0Auy)
+        elif c >= 'a' && c <= 'z' then Some(byte c - byte 'a' + 0x24uy)
+        elif c = ' ' then Some FftSpace
+        else None
+
+    let private decodeFftText (bytes: byte[]) =
+        if isNull bytes then
+            nullArg "bytes"
+
+        bytes
+        |> Array.takeWhile (fun b -> b <> FftTerminator)
+        |> Array.map decodeFftChar
+        |> String
+
+    /// Encodes text into a fixed-size FFT buffer: characters, a 0xFE terminator, then
+    /// space padding. Characters FFT has no glyph for here become spaces.
+    let private encodeFftFixed (length: int) (value: string) =
         if length <= 0 then
             invalidArg "length" "Length must be greater than zero."
 
-        let source = Encoding.ASCII.GetBytes(if isNull value then "" else value)
-        let target = Array.zeroCreate<byte> length
-        let count = min source.Length length
-        Array.blit source 0 target 0 count
+        let text = if isNull value then "" else value
+
+        let encoded =
+            text
+            |> Seq.map (fun c -> defaultArg (encodeFftChar c) FftSpace)
+            |> Seq.truncate (length - 1) // always leave room for the terminator
+            |> Array.ofSeq
+
+        let target = Array.create length FftSpace
+        Array.blit encoded 0 target 0 encoded.Length
+        target.[encoded.Length] <- FftTerminator
         target
 
     let private quantityText (quantity: byte) =
@@ -558,18 +593,21 @@ module FinalFantasyTacticsStrings =
     /// <summary>Gets the display name for an FFT item ID.</summary>
     /// <param name="itemId">Item ID from save data or a shop/inventory table.</param>
     /// <returns>The item name, or an unknown-item placeholder if the ID is not in the table.</returns>
+    [<CompiledName("GetItemName")>]
     let getItemName (itemId: byte) =
         lookup itemNames (sprintf "Unknown item 0x%02X" itemId) itemId
 
     /// <summary>Gets the display name for an FFT job or monster ID.</summary>
     /// <param name="jobId">Job ID from save data.</param>
     /// <returns>The job or monster name, or an unknown-job placeholder if the ID is not in the table.</returns>
+    [<CompiledName("GetJobName")>]
     let getJobName (jobId: byte) =
         lookup jobNames (sprintf "Unknown job 0x%02X" jobId) jobId
 
     /// <summary>Converts a parsed zodiac value into a user-facing string.</summary>
     /// <param name="zodiac">Parsed zodiac sign from <see cref="FinalFantasyTactics.ZodiacSign"/>.</param>
     /// <returns>A display name for the zodiac sign.</returns>
+    [<CompiledName("GetZodiacName")>]
     let getZodiacName (zodiac: FinalFantasyTactics.ZodiacSign) =
         match zodiac with
         | FinalFantasyTactics.ZodiacSign.Aries -> "Aries"
@@ -590,6 +628,7 @@ module FinalFantasyTacticsStrings =
     /// <summary>Gets a display name for a unit character-identity byte.</summary>
     /// <param name="identity">The raw character identity value from unit data.</param>
     /// <returns>A human-readable identity label.</returns>
+    [<CompiledName("GetCharacterIdentityName")>]
     let getCharacterIdentityName (identity: byte) =
         match identity with
         | 0x80uy -> "Male"
@@ -606,50 +645,72 @@ module FinalFantasyTacticsStrings =
         | 0x32uy -> "Cloud"
         | _ -> sprintf "Character 0x%02X" identity
 
-    /// <summary>Formats the save date tuple for display.</summary>
-    /// <param name="month">Save month byte.</param>
-    /// <param name="day">Save day byte.</param>
+    /// <summary>Formats the save date for display.</summary>
+    /// <param name="month">Save month byte (<c>SaveDate</c> item 1).</param>
+    /// <param name="day">Save day byte (<c>SaveDate</c> item 2).</param>
     /// <returns>A simple <c>MM/DD</c> string.</returns>
+    /// <remarks>
+    /// From F# you can pass the tuple directly: <c>getSaveDateText fft.SaveDate</c>.
+    /// From C# and VB.NET pass <c>fft.SaveDate.Item1, fft.SaveDate.Item2</c>.
+    /// </remarks>
+    [<CompiledName("GetSaveDateText")>]
     let getSaveDateText (month: byte, day: byte) = sprintf "%02u/%02u" month day
 
     /// <summary>Formats the raw game-time counter for display.</summary>
     /// <param name="gameTime">Game time value from save data.</param>
     /// <returns>The game time rendered as an unsigned decimal string.</returns>
+    [<CompiledName("GetGameTimeText")>]
     let getGameTimeText (gameTime: uint32) = sprintf "%u" gameTime
 
-    /// <summary>Decodes the main-character name bytes into a display string.</summary>
+    /// <summary>Decodes the main-character name bytes (FFT text encoding) into a display string.</summary>
     /// <param name="nameBytes">Raw name bytes from <see cref="FinalFantasyTactics.FftSaveData.MainCharName"/>.</param>
-    /// <returns>The decoded character name with trailing nulls removed.</returns>
-    let getMainCharacterName (nameBytes: byte[]) = decodeAscii nameBytes
+    /// <returns>The decoded character name, up to the 0xFE end-of-string marker.</returns>
+    [<CompiledName("GetMainCharacterName")>]
+    let getMainCharacterName (nameBytes: byte[]) = decodeFftText nameBytes
 
     /// <summary>
-    /// Encodes a main-character name into a fixed 17-byte ASCII buffer for save editing.
+    /// Encodes a main-character name into the 17-byte FFT text buffer used for save editing.
     /// </summary>
-    /// <param name="name">Display name to encode. Non-ASCII characters are replaced during ASCII encoding.</param>
-    /// <returns>A 17-byte array, truncated when too long and null-padded when shorter.</returns>
-    let encodeMainCharacterName (name: string) = encodeAsciiFixed 17 name
+    /// <param name="name">
+    /// Display name to encode. Letters, digits and space are supported;
+    /// any other character is replaced by a space.
+    /// </param>
+    /// <returns>
+    /// A 17-byte array: the name (at most 16 characters), a 0xFE terminator, then space padding.
+    /// </returns>
+    [<CompiledName("EncodeMainCharacterName")>]
+    let encodeMainCharacterName (name: string) = encodeFftFixed 17 name
 
-    /// <summary>Decodes a unit nickname byte array into a display string.</summary>
+    /// <summary>Decodes a unit nickname byte array (FFT text encoding) into a display string.</summary>
     /// <param name="nicknameBytes">Raw nickname bytes from <see cref="FinalFantasyTactics.UnitStats.Nickname"/>.</param>
-    /// <returns>The decoded nickname with trailing nulls removed.</returns>
-    let getUnitNickname (nicknameBytes: byte[]) = decodeAscii nicknameBytes
+    /// <returns>The decoded nickname, up to the 0xFE end-of-string marker.</returns>
+    [<CompiledName("GetUnitNickname")>]
+    let getUnitNickname (nicknameBytes: byte[]) = decodeFftText nicknameBytes
 
     /// <summary>
-    /// Encodes a unit nickname into a fixed 16-byte ASCII buffer for save editing.
+    /// Encodes a unit nickname into the 16-byte FFT text buffer used for save editing.
     /// </summary>
-    /// <param name="nickname">Nickname to encode. Non-ASCII characters are replaced during ASCII encoding.</param>
-    /// <returns>A 16-byte array, truncated when too long and null-padded when shorter.</returns>
-    let encodeUnitNickname (nickname: string) = encodeAsciiFixed 16 nickname
+    /// <param name="nickname">
+    /// Nickname to encode. Letters, digits and space are supported; any other character
+    /// is replaced by a space.
+    /// </param>
+    /// <returns>
+    /// A 16-byte array: the nickname (at most 15 characters), a 0xFE terminator, then space padding.
+    /// </returns>
+    [<CompiledName("EncodeUnitNickname")>]
+    let encodeUnitNickname (nickname: string) = encodeFftFixed 16 nickname
 
     /// <summary>Formats an item quantity for display.</summary>
     /// <param name="quantity">The raw quantity byte.</param>
     /// <returns>An empty string for zero, otherwise a quantity suffix like <c>x3</c>.</returns>
+    [<CompiledName("FormatQuantity")>]
     let formatQuantity (quantity: byte) = quantityText quantity
 
     /// <summary>Formats an inventory or shop stack as <c>name quantity</c>.</summary>
     /// <param name="itemId">Item ID byte used as the lookup key.</param>
     /// <param name="quantity">Item quantity byte.</param>
     /// <returns>A display string combining the item name and quantity.</returns>
+    [<CompiledName("FormatItemStack")>]
     let formatItemStack (itemId: byte) (quantity: byte) =
         let name = getItemName itemId
         let amount = quantityText quantity
@@ -663,22 +724,26 @@ module FinalFantasyTacticsStrings =
     /// <param name="slotIndex">Inventory byte index, which corresponds to the item ID.</param>
     /// <param name="quantity">Item quantity byte.</param>
     /// <returns>A formatted inventory entry string.</returns>
+    [<CompiledName("FormatInventoryItem")>]
     let formatInventoryItem (slotIndex: byte) (quantity: byte) = formatItemStack slotIndex quantity
 
     /// <summary>Formats a fur-shop inventory entry for display.</summary>
     /// <param name="slotIndex">Fur-shop byte index, which corresponds to the item ID.</param>
     /// <param name="quantity">Item quantity byte.</param>
     /// <returns>A formatted fur-shop entry string.</returns>
+    [<CompiledName("FormatFurShopItem")>]
     let formatFurShopItem (slotIndex: byte) (quantity: byte) = formatItemStack slotIndex quantity
 
     /// <summary>Formats a raw job ID as a display label.</summary>
     /// <param name="jobId">Job ID byte from save data.</param>
     /// <returns>The job name for the supplied ID.</returns>
+    [<CompiledName("FormatJobLabel")>]
     let formatJobLabel (jobId: byte) = getJobName jobId
 
     /// <summary>Builds a short summary string for a unit.</summary>
     /// <param name="unit">The parsed unit record.</param>
     /// <returns>A summary in the form <c>identity - job</c>.</returns>
+    [<CompiledName("FormatUnitSummary")>]
     let formatUnitSummary (unit: FinalFantasyTactics.UnitStats) =
         let identity = getCharacterIdentityName unit.CharacterIdentity
         let job = getJobName unit.JobId

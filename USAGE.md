@@ -22,12 +22,12 @@ printfn "Save date: %s" (FinalFantasyTacticsStrings.getSaveDateText fft.SaveDate
 ```vb
 Imports PSXMCL
 
-Dim memoryCard = MemoryCard.Read("Final Fantasy Tactics_1.mcd")
-Dim fft = FinalFantasyTactics.Load(memoryCard.Files(0))
+Dim card = MemoryCard.Read("Final Fantasy Tactics_1.mcd")
+Dim fft = FinalFantasyTactics.Load(card.Files(0))
 
 Console.WriteLine("Main character: " & FinalFantasyTacticsStrings.GetMainCharacterName(fft.MainCharName))
 Console.WriteLine("Job: " & FinalFantasyTacticsStrings.GetJobName(fft.MainCharJob))
-Console.WriteLine("Save date: " & FinalFantasyTacticsStrings.GetSaveDateText(fft.SaveDate))
+Console.WriteLine("Save date: " & FinalFantasyTacticsStrings.GetSaveDateText(fft.SaveDate.Item1, fft.SaveDate.Item2))
 ```
 
 ### C#
@@ -40,7 +40,7 @@ var fft = FinalFantasyTactics.Load(memoryCard.Files[0]);
 
 Console.WriteLine("Main character: " + FinalFantasyTacticsStrings.GetMainCharacterName(fft.MainCharName));
 Console.WriteLine("Job: " + FinalFantasyTacticsStrings.GetJobName(fft.MainCharJob));
-Console.WriteLine("Save date: " + FinalFantasyTacticsStrings.GetSaveDateText(fft.SaveDate));
+Console.WriteLine("Save date: " + FinalFantasyTacticsStrings.GetSaveDateText(fft.SaveDate.Item1, fft.SaveDate.Item2));
 ```
 
 ## 2. Show inventory and fur-shop items
@@ -71,8 +71,8 @@ printfn "%s" furDisplay
 ```vb
 Imports PSXMCL
 
-Dim memoryCard = MemoryCard.Read("save.mcd")
-Dim fft = FinalFantasyTactics.Load(memoryCard.Files(0))
+Dim card = MemoryCard.Read("save.mcd")
+Dim fft = FinalFantasyTactics.Load(card.Files(0))
 
 Dim itemSlot As Byte = &H1
 Dim quantity As Byte = fft.PlayerInventory(itemSlot)
@@ -124,8 +124,8 @@ for unit in fft.Units do
 ```vb
 Imports PSXMCL
 
-Dim memoryCard = MemoryCard.Read("save.mcd")
-Dim fft = FinalFantasyTactics.Load(memoryCard.Files(0))
+Dim card = MemoryCard.Read("save.mcd")
+Dim fft = FinalFantasyTactics.Load(card.Files(0))
 
 For Each unit In fft.Units
     Dim summary As String = FinalFantasyTacticsStrings.FormatUnitSummary(unit)
@@ -150,7 +150,7 @@ foreach (var unit in fft.Units)
 
 ## 4. Edit a save and write it back
 
-### F# 
+### F#
 
 ```fsharp
 open PSXMCL
@@ -169,46 +169,22 @@ let updatedMemoryCard = MemoryCard.withFileData updatedSaveFile memoryCard
 MemoryCard.write "save_modified.mcd" updatedMemoryCard
 ```
 
-## 5. Use enum-oriented edit helpers
-
-### F#
-
-```fsharp
-open PSXMCL
-
-let memoryCard = MemoryCard.read "save.mcd"
-let fft = FinalFantasyTactics.load memoryCard.Files.[0]
-
-let firstUnit = fft.Units.[0]
-
-let editedUnit =
-    firstUnit
-    |> FinalFantasyTacticsEnums.setEquipment FinalFantasyTacticsEnums.EquipmentSlot.Head 0x90uy
-    |> FinalFantasyTacticsEnums.setAbility FinalFantasyTacticsEnums.AbilitySlot.Reaction 0x003Aus
-
-let updatedUnits = Array.copy fft.Units
-updatedUnits.[0] <- editedUnit
-
-let editedFft = { fft with Units = updatedUnits }
-```
-
-## 6. Use lookup helpers directly
-
 ### Visual Basic .NET
+
+VB.NET and C# cannot use `with` on F# records, so use the `With...` helpers; each returns an updated copy.
 
 ```vb
 Imports PSXMCL
 
-Dim memoryCard = MemoryCard.Read("save.mcd")
-Dim fft = FinalFantasyTactics.Load(memoryCard.Files(0))
+Dim card = MemoryCard.Read("save.mcd")
+Dim fft = FinalFantasyTactics.Load(card.Files(0))
 
-Dim editedFft = New FinalFantasyTactics.FftSaveData With {
-    .MainCharLevel = 99,
-    .MainCharJob = &H35
-}
+Dim editedFft = FinalFantasyTactics.WithMainCharName(FinalFantasyTacticsStrings.EncodeMainCharacterName("Ramza"), fft)
+editedFft = FinalFantasyTactics.WithMainCharLevel(99, editedFft)
+editedFft = FinalFantasyTactics.WithMainCharJob(&H35, editedFft)
 
-Dim updatedSaveFile = FinalFantasyTactics.ToSaveFile(editedFft, memoryCard.Files(0))
-Dim updatedMemoryCard = MemoryCard.WithFileData(updatedSaveFile, memoryCard)
+Dim updatedSaveFile = FinalFantasyTactics.ToSaveFile(editedFft, card.Files(0))
+Dim updatedMemoryCard = MemoryCard.WithFileData(updatedSaveFile, card)
 MemoryCard.Write("save_modified.mcd", updatedMemoryCard)
 ```
 
@@ -220,18 +196,48 @@ using PSXMCL;
 var memoryCard = MemoryCard.Read("save.mcd");
 var fft = FinalFantasyTactics.Load(memoryCard.Files[0]);
 
-var editedFft = new FinalFantasyTactics.FftSaveData
-{
-    MainCharLevel = 99,
-    MainCharJob = 0x35
-};
+var editedFft = FinalFantasyTactics.WithMainCharName(FinalFantasyTacticsStrings.EncodeMainCharacterName("Ramza"), fft);
+editedFft = FinalFantasyTactics.WithMainCharLevel(99, editedFft);
+editedFft = FinalFantasyTactics.WithMainCharJob(0x35, editedFft);
 
 var updatedSaveFile = FinalFantasyTactics.ToSaveFile(editedFft, memoryCard.Files[0]);
 var updatedMemoryCard = MemoryCard.WithFileData(updatedSaveFile, memoryCard);
 MemoryCard.Write("save_modified.mcd", updatedMemoryCard);
 ```
 
+## 5. Use enum-oriented edit helpers
+
 ### F#
+
+```fsharp
+open PSXMCL
+
+let memoryCard = MemoryCard.read "save.mcd"
+let fft = FinalFantasyTactics.load memoryCard.Files.[0]
+
+let editedUnit =
+    fft.Units.[0]
+    |> FinalFantasyTacticsEnums.setEquipment FinalFantasyTacticsEnums.EquipmentSlot.Head 0x90uy
+    |> FinalFantasyTacticsEnums.setAbility FinalFantasyTacticsEnums.AbilitySlot.Reaction 0x003Aus
+
+let editedFft = FinalFantasyTactics.withUnit 0 editedUnit fft
+```
+
+### C#
+
+```csharp
+using PSXMCL;
+
+var memoryCard = MemoryCard.Read("save.mcd");
+var fft = FinalFantasyTactics.Load(memoryCard.Files[0]);
+
+var editedUnit = FinalFantasyTacticsEnums.SetEquipment(FinalFantasyTacticsEnums.EquipmentSlot.Head, 0x90, fft.Units[0]);
+editedUnit = FinalFantasyTacticsEnums.SetAbility(FinalFantasyTacticsEnums.AbilitySlot.Reaction, 0x003A, editedUnit);
+
+var editedFft = FinalFantasyTactics.WithUnit(0, editedUnit, fft);
+```
+
+## 6. Use lookup helpers directly
 
 ### F#
 

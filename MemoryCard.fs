@@ -259,7 +259,7 @@ module MemoryCard =
     /// <para>
     /// <c>Data</c> contains all payload bytes starting after the title and icon
     /// frames in the first block, concatenated with every subsequent block.
-    /// </para>o
+    /// </para>
     /// </remarks>
     type SaveFile =
         {
@@ -330,9 +330,19 @@ module MemoryCard =
         let len = defaultArg (Array.tryFindIndex ((=) 0uy) slice) maxLen
         Encoding.ASCII.GetString(slice, 0, len)
 
+    // .NET (Core) only ships Shift-JIS through the code-pages provider, which is not
+    // registered by default. Without it GetEncoding("shift_jis") throws and titles
+    // silently degrade to "?" characters.
+    let private shiftJis =
+        lazy
+            (Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)
+             Encoding.GetEncoding(932))
+
     let private decodeShiftJisTitle (raw: byte[]) =
         let rec scanLen i =
-            if i >= 64 || raw.[i] = 0uy then
+            if i >= raw.Length then
+                raw.Length // a lead byte in the last position must not overrun the buffer
+            elif raw.[i] = 0uy then
                 i
             elif
                 (raw.[i] >= 0x81uy && raw.[i] <= 0x9Fuy)
@@ -345,7 +355,7 @@ module MemoryCard =
         let len = scanLen 0
 
         try
-            Encoding.GetEncoding("shift_jis").GetString(raw, 0, len)
+            shiftJis.Value.GetString(raw, 0, len)
         with _ ->
             Encoding.ASCII.GetString(raw, 0, len)
 
@@ -395,18 +405,23 @@ module MemoryCard =
         | Corrupted _ -> 0
 
     /// Follow the NextBlock linked list and return all 1-based block indices.
+    /// Stops at the end marker, at a link that points outside the directory, or when a
+    /// block is visited twice (corrupt/cyclic chain), so a damaged card never throws here.
     let private collectBlockChain (dir: DirectoryEntry[]) startIdx =
-        let rec follow idx acc depth =
-            if depth > BlockCount then
-                List.rev acc // guard against cycles
-            else
-                let acc' = idx :: acc
+        let rec follow idx acc =
+            let acc' = idx :: acc
 
-                match dir.[idx - 1].NextBlock with
-                | 0xFFFFus -> List.rev acc'
-                | nb -> follow (int nb + 1) acc' (depth + 1)
+            match dir.[idx - 1].NextBlock with
+            | 0xFFFFus -> List.rev acc'
+            | nb ->
+                let next = int nb + 1
 
-        follow startIdx [] 0
+                if next < 1 || next > dir.Length || List.contains next acc' then
+                    List.rev acc'
+                else
+                    follow next acc'
+
+        follow startIdx []
 
     let private parseFile (data: byte[]) (dir: DirectoryEntry[]) startBlockIdx =
         let blockChain = collectBlockChain dir startBlockIdx
@@ -459,7 +474,7 @@ module MemoryCard =
     /// Must be exactly <see cref="TotalSize"/> bytes (131 072 bytes / 128 KB).
     /// </param>
     /// <returns>A fully parsed <see cref="MemoryCard"/> value.</returns>
-    /// <exception cref="System.Exception">
+    /// <exception cref="System.ArgumentException">
     /// Thrown when <paramref name="data"/> is not exactly <see cref="TotalSize"/> bytes long.
     /// </exception>
     /// <remarks>
@@ -473,9 +488,13 @@ module MemoryCard =
     /// <see cref="MemoryCard.RawData"/> for further low-level inspection.
     /// </para>
     /// </remarks>
+    [<CompiledName("ReadFromBytes")>]
     let readFromBytes (data: byte[]) =
+        if isNull data then
+            nullArg "data"
+
         if data.Length <> TotalSize then
-            failwithf "Invalid memory card size: expected %d bytes, got %d" TotalSize data.Length
+            invalidArg "data" (sprintf "Invalid memory card size: expected %d bytes, got %d" TotalSize data.Length)
 
         let headerFrame = frameSlice data 0 0
 
@@ -511,6 +530,7 @@ module MemoryCard =
     /// Reads the file as a raw byte array and delegates to
     /// <see cref="readFromBytes"/>.
     /// </remarks>
+    [<CompiledName("Read")>]
     let read (path: string) =
         File.ReadAllBytes(path) |> readFromBytes
 
@@ -563,7 +583,29 @@ module MemoryCard =
     /// are left unchanged.  Only the data frames covered by
     /// <see cref="SaveFile.Data"/> are patched.
     /// </remarks>
+    /// <exception cref="System.ArgumentException">
+    /// Thrown when <paramref name="saveFile"/> does not correspond to a file on the card
+    /// (no matching first block), references blocks outside the card, or its
+    /// <see cref="SaveFile.Data"/> length differs from the space the file occupies.
+    /// </exception>
+    [<CompiledName("WithFileData")>]
     let withFileData (saveFile: SaveFile) (mc: MemoryCard) : MemoryCard =
+        if saveFile.BlockIndices.Length = 0
+           || saveFile.BlockIndices |> Array.exists (fun b -> b < 1 || b >= BlockCount) then
+            invalidArg "saveFile" "Save file references block indices outside 1..15."
+
+        if not (mc.Files |> Array.exists (fun f -> f.BlockIndices.[0] = saveFile.BlockIndices.[0])) then
+            invalidArg "saveFile" "Save file does not match any file on this memory card."
+
+        let capacity =
+            (FramesPerBlock - 1 - saveFile.IconFrames.Length) * FrameSize
+            + (saveFile.BlockIndices.Length - 1) * BlockSize
+
+        if saveFile.Data.Length <> capacity then
+            invalidArg
+                "saveFile"
+                (sprintf "Save file data is %d bytes but the file occupies %d bytes." saveFile.Data.Length capacity)
+
         let newRaw = Array.copy mc.RawData
         writeDataIntoRaw newRaw saveFile
 
@@ -587,6 +629,7 @@ module MemoryCard =
     /// A copy of <see cref="MemoryCard.RawData"/>, which reflects any patches
     /// applied via <see cref="withFileData"/>.
     /// </returns>
+    [<CompiledName("WriteToBytes")>]
     let writeToBytes (mc: MemoryCard) : byte[] = Array.copy mc.RawData
 
     /// <summary>
@@ -599,4 +642,5 @@ module MemoryCard =
     /// <see cref="withFileData"/> first if you have modified save file data that
     /// needs to be reflected in the output.
     /// </remarks>
+    [<CompiledName("Write")>]
     let write (path: string) (mc: MemoryCard) : unit = File.WriteAllBytes(path, mc.RawData)

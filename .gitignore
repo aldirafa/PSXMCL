@@ -1,6 +1,6 @@
 .docs/**
-bin/**
-obj/**
+**/bin/**
+**/obj/**
 .vscode/**
 *.fsproj.user
 *.suo

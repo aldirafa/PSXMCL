@@ -85,6 +85,9 @@ MemoryCard.write "save_modified.mcd" updatedMemoryCard
 
 ### Visual Basic .NET
 
+F# records cannot be copied with `with` from VB.NET or C#, so use the `With...` helpers on
+`FinalFantasyTactics`. Each one returns an updated copy (the original is never mutated).
+
 ```vb
 Imports PSXMCL
 
@@ -92,10 +95,8 @@ Dim mc = MemoryCard.Read("save.mcd")
 Dim fft = FinalFantasyTactics.Load(mc.Files(0))
 
 ' Modify the save data
-Dim updatedFft = New FinalFantasyTactics.FftSaveData With {
-    .MainCharName = FinalFantasyTacticsStrings.EncodeMainCharacterName("John"),
-    .MainCharJob = 0x05S
-}
+Dim updatedFft = FinalFantasyTactics.WithMainCharName(FinalFantasyTacticsStrings.EncodeMainCharacterName("John"), fft)
+updatedFft = FinalFantasyTactics.WithMainCharJob(&H5, updatedFft)
 
 Dim updatedSaveFile = FinalFantasyTactics.ToSaveFile(updatedFft, mc.Files(0))
 Dim updatedMemoryCard = MemoryCard.WithFileData(updatedSaveFile, mc)
@@ -111,16 +112,22 @@ var mc = MemoryCard.Read("save.mcd");
 var fft = FinalFantasyTactics.Load(mc.Files[0]);
 
 // Modify the save data
-var updatedFft = new FinalFantasyTactics.FftSaveData
-{
-    MainCharName = FinalFantasyTacticsStrings.EncodeMainCharacterName("John"),
-    MainCharJob = 0x05
-};
+var updatedFft = FinalFantasyTactics.WithMainCharName(FinalFantasyTacticsStrings.EncodeMainCharacterName("John"), fft);
+updatedFft = FinalFantasyTactics.WithMainCharJob(0x05, updatedFft);
 
 var updatedSaveFile = FinalFantasyTactics.ToSaveFile(updatedFft, mc.Files[0]);
 var updatedMemoryCard = MemoryCard.WithFileData(updatedSaveFile, mc);
 MemoryCard.Write("save_modified.mcd", updatedMemoryCard);
 ```
+
+Available helpers: `WithMainCharName`, `WithMainCharJob`, `WithMainCharLevel`, `WithSaveDate`,
+`WithGameTime`, `WithUnit`, `WithInventoryQuantity`. For a single unit there are `WithUnitLevel`,
+`WithUnitJob`, `WithUnitExperience`, `WithUnitBraveFaith`, `WithUnitStats`, `WithUnitNickname` and
+`WithUnitJobJp` (see [USAGE.md](USAGE.md)). In F# you can also use `{ fft with ... }`.
+
+> **Names:** FFT does not store text as ASCII, it uses its own character table. Use
+> `FinalFantasyTacticsStrings.encodeMainCharacterName` / `getMainCharacterName` (letters, digits
+> and spaces are supported) rather than writing ASCII bytes yourself.
 
 ## Documentation
 

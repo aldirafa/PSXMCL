@@ -352,8 +352,12 @@ module FinalFantasyTactics =
         buf.[0x04] <- unit.GenderFlags
 
         buf.[0x05] <- byte unit.Birthday
-        // byte 0x06: upper nibble = zodiac, bit 0 = birthday overflow bit
-        buf.[0x06] <- zodiacByte unit.Zodiac ||| (byte (unit.Birthday >>> 8) &&& 0x01uy)
+        // byte 0x06: upper nibble = zodiac, bit 0 = birthday overflow bit.
+        // Bits 1-3 are undocumented, so keep whatever the original record held.
+        buf.[0x06] <-
+            zodiacByte unit.Zodiac
+            ||| (unit.RawData.[0x06] &&& 0x0Euy)
+            ||| (byte (unit.Birthday >>> 8) &&& 0x01uy)
 
         buf.[0x07] <- unit.SecondarySkillset
         writeU16LE buf 0x08 unit.ReactionAbility
@@ -382,6 +386,9 @@ module FinalFantasyTactics =
         Array.blit unit.JobAbilities 0 buf 0x2B (min unit.JobAbilities.Length 57)
         Array.blit unit.JobLevels 0 buf 0x64 (min unit.JobLevels.Length 10)
 
+        if unit.JobJp.Length <> 20 || unit.TotalJobJp.Length <> 20 then
+            invalidArg "unit" "JobJp and TotalJobJp must each contain exactly 20 entries."
+
         for i in 0..19 do
             writeU16LE buf (0x6E + i * 2) unit.JobJp.[i]
 
@@ -400,22 +407,26 @@ module FinalFantasyTactics =
     /// </summary>
     /// <param name="saveFile">
     /// A save file parsed from a PSX memory card.  Must contain a valid FFT save
-    /// (i.e. <see cref="MemoryCard.SaveFile.Data"/> must be at least 7 936 bytes).
+    /// (i.e. <see cref="MemoryCard.SaveFile.Data"/> must be at least 7 048 bytes, enough to
+    /// reach the player-options area; a full single-block save carries 7 936 bytes).
     /// </param>
     /// <returns>A fully parsed <see cref="FftSaveData"/> value.</returns>
-    /// <exception cref="System.Exception">
+    /// <exception cref="System.ArgumentException">
     /// Thrown when <paramref name="saveFile"/> does not contain enough data to hold
     /// a complete FFT save.
     /// </exception>
+    [<CompiledName("Load")>]
     let load (saveFile: MemoryCard.SaveFile) : FftSaveData =
         let d = saveFile.Data
         let minRequired = OffPlayerOptions + PlayerOptionsSize
 
         if d.Length < minRequired then
-            failwithf
-                "Save file data too short for an FFT save: expected at least %d bytes, got %d"
-                minRequired
-                d.Length
+            invalidArg
+                "saveFile"
+                (sprintf
+                    "Save file data too short for an FFT save: expected at least %d bytes, got %d"
+                    minRequired
+                    d.Length)
 
         { MainCharName = d.[OffMainCharName .. OffMainCharName + MainCharNameLen - 1]
           MainCharJob = d.[OffMainCharJob]
@@ -445,6 +456,7 @@ module FinalFantasyTactics =
     /// <see cref="MemoryCard.withFileData"/> and then <see cref="MemoryCard.write"/>
     /// to persist the changes to disk.
     /// </returns>
+    [<CompiledName("ToSaveFile")>]
     let toSaveFile (fft: FftSaveData) (saveFile: MemoryCard.SaveFile) : MemoryCard.SaveFile =
         let buf = Array.copy fft.RawData
 
@@ -469,3 +481,161 @@ module FinalFantasyTactics =
         Array.blit fft.PlayerOptions 0 buf OffPlayerOptions (min fft.PlayerOptions.Length PlayerOptionsSize)
 
         { saveFile with Data = buf }
+
+    // ── Edit helpers ──────────────────────────────────────────────────────────────
+    //
+    // F# records can be copied with `{ x with ... }`, but C# and VB.NET cannot do that
+    // to an F# record. These helpers return an updated copy so every .NET language can
+    // follow the same read → edit → write flow.
+
+    /// <summary>Returns a copy of <paramref name="fft"/> with the main character name bytes replaced.</summary>
+    /// <param name="name">Raw name bytes, e.g. from <see cref="FinalFantasyTacticsStrings.encodeMainCharacterName"/>.</param>
+    /// <param name="fft">The save data to copy.</param>
+    [<CompiledName("WithMainCharName")>]
+    let withMainCharName (name: byte[]) (fft: FftSaveData) = { fft with MainCharName = name }
+
+    /// <summary>Returns a copy of <paramref name="fft"/> with the main character job ID replaced.</summary>
+    /// <param name="jobId">New job ID.</param>
+    /// <param name="fft">The save data to copy.</param>
+    [<CompiledName("WithMainCharJob")>]
+    let withMainCharJob (jobId: byte) (fft: FftSaveData) = { fft with MainCharJob = jobId }
+
+    /// <summary>Returns a copy of <paramref name="fft"/> with the main character level replaced.</summary>
+    /// <param name="level">New level.</param>
+    /// <param name="fft">The save data to copy.</param>
+    [<CompiledName("WithMainCharLevel")>]
+    let withMainCharLevel (level: byte) (fft: FftSaveData) = { fft with MainCharLevel = level }
+
+    /// <summary>Returns a copy of <paramref name="fft"/> with the save date replaced.</summary>
+    /// <param name="month">Month (1-12).</param>
+    /// <param name="day">Day of month.</param>
+    /// <param name="fft">The save data to copy.</param>
+    [<CompiledName("WithSaveDate")>]
+    let withSaveDate (month: byte) (day: byte) (fft: FftSaveData) = { fft with SaveDate = (month, day) }
+
+    /// <summary>Returns a copy of <paramref name="fft"/> with the game-time counter replaced.</summary>
+    /// <param name="gameTime">New game-time value.</param>
+    /// <param name="fft">The save data to copy.</param>
+    [<CompiledName("WithGameTime")>]
+    let withGameTime (gameTime: uint32) (fft: FftSaveData) = { fft with GameTime = gameTime }
+
+    /// <summary>
+    /// Returns a copy of <paramref name="fft"/> in which the roster unit at
+    /// <paramref name="index"/> is replaced.
+    /// </summary>
+    /// <param name="index">Zero-based roster slot (0-19).</param>
+    /// <param name="unit">The replacement unit record.</param>
+    /// <param name="fft">The save data to copy.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException">Thrown when <paramref name="index"/> is outside the roster.</exception>
+    [<CompiledName("WithUnit")>]
+    let withUnit (index: int) (unit: UnitStats) (fft: FftSaveData) =
+        if index < 0 || index >= fft.Units.Length then
+            raise (ArgumentOutOfRangeException("index", index, "Roster index is outside the unit table."))
+
+        let units = Array.copy fft.Units
+        units.[index] <- unit
+        { fft with Units = units }
+
+    /// <summary>
+    /// Returns a copy of <paramref name="fft"/> in which the player inventory quantity of one item is set.
+    /// </summary>
+    /// <param name="itemId">Item ID (the index into the inventory table).</param>
+    /// <param name="quantity">New quantity.</param>
+    /// <param name="fft">The save data to copy.</param>
+    [<CompiledName("WithInventoryQuantity")>]
+    let withInventoryQuantity (itemId: byte) (quantity: byte) (fft: FftSaveData) =
+        let inventory = Array.copy fft.PlayerInventory
+        inventory.[int itemId] <- quantity
+        { fft with PlayerInventory = inventory }
+
+    // ── Unit edit helpers ─────────────────────────────────────────────────────────
+    //
+    // Same idea as the save-level helpers above, but for a single roster unit. Combine
+    // them with `withUnit` to put the edited unit back into the save. Arrays are copied,
+    // so the original unit is never modified.
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its level replaced.</summary>
+    /// <param name="level">New level.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitLevel")>]
+    let withUnitLevel (level: byte) (unit: UnitStats) = { unit with Level = level }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its current job replaced.</summary>
+    /// <param name="jobId">New job ID.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitJob")>]
+    let withUnitJob (jobId: byte) (unit: UnitStats) = { unit with JobId = jobId }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its experience replaced.</summary>
+    /// <param name="experience">New experience value.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitExperience")>]
+    let withUnitExperience (experience: byte) (unit: UnitStats) = { unit with Experience = experience }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its Brave and Faith replaced.</summary>
+    /// <param name="brave">New Brave value.</param>
+    /// <param name="faith">New Faith value.</param>
+    /// <param name="unit">The unit to copy.</param>
+    [<CompiledName("WithUnitBraveFaith")>]
+    let withUnitBraveFaith (brave: byte) (faith: byte) (unit: UnitStats) =
+        { unit with
+            Brave = brave
+            Faith = faith }
+
+    /// <summary>
+    /// Returns a copy of <paramref name="unit"/> with its raw HP, MP, SP, PA and MA replaced.
+    /// </summary>
+    /// <param name="hp">Raw HP (24-bit).</param>
+    /// <param name="mp">Raw MP (24-bit).</param>
+    /// <param name="sp">Raw SP (24-bit).</param>
+    /// <param name="pa">Raw PA (24-bit).</param>
+    /// <param name="ma">Raw MA (24-bit).</param>
+    /// <param name="unit">The unit to copy.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException">Thrown when a value does not fit in 24 bits (above 0xFFFFFF).</exception>
+    [<CompiledName("WithUnitStats")>]
+    let withUnitStats (hp: uint32) (mp: uint32) (sp: uint32) (pa: uint32) (ma: uint32) (unit: UnitStats) =
+        for name, v in [ "hp", hp; "mp", mp; "sp", sp; "pa", pa; "ma", ma ] do
+            if v > 0xFFFFFFu then
+                raise (ArgumentOutOfRangeException(name, v, "Raw stats are stored in 24 bits (max 0xFFFFFF)."))
+
+        { unit with
+            RawHp = hp
+            RawMp = mp
+            RawSp = sp
+            RawPa = pa
+            RawMa = ma }
+
+    /// <summary>Returns a copy of <paramref name="unit"/> with its nickname bytes replaced.</summary>
+    /// <param name="nickname">
+    /// Exactly 16 raw bytes, e.g. from <see cref="FinalFantasyTacticsStrings.encodeUnitNickname"/>.
+    /// </param>
+    /// <param name="unit">The unit to copy.</param>
+    /// <exception cref="System.ArgumentException">Thrown when <paramref name="nickname"/> is not 16 bytes long.</exception>
+    [<CompiledName("WithUnitNickname")>]
+    let withUnitNickname (nickname: byte[]) (unit: UnitStats) =
+        if isNull nickname || nickname.Length <> 16 then
+            invalidArg "nickname" "Nickname must be exactly 16 bytes."
+
+        { unit with Nickname = Array.copy nickname }
+
+    /// <summary>
+    /// Returns a copy of <paramref name="unit"/> in which the current and total JP of one job are set.
+    /// </summary>
+    /// <param name="jobIndex">Job slot 0-19 (Base, Chemist, Knight, …, Dancer, Mime).</param>
+    /// <param name="jp">Current JP for that job.</param>
+    /// <param name="totalJp">Total accumulated JP for that job.</param>
+    /// <param name="unit">The unit to copy.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException">Thrown when <paramref name="jobIndex"/> is outside 0-19.</exception>
+    [<CompiledName("WithUnitJobJp")>]
+    let withUnitJobJp (jobIndex: int) (jp: uint16) (totalJp: uint16) (unit: UnitStats) =
+        if jobIndex < 0 || jobIndex >= 20 then
+            raise (ArgumentOutOfRangeException("jobIndex", jobIndex, "Job slot must be 0-19."))
+
+        let current = Array.copy unit.JobJp
+        let total = Array.copy unit.TotalJobJp
+        current.[jobIndex] <- jp
+        total.[jobIndex] <- totalJp
+
+        { unit with
+            JobJp = current
+            TotalJobJp = total }

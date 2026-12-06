@@ -323,3 +323,197 @@ let ``typed unit helpers set identity, palette and one gender flag`` () =
 
     let cleared = FinalFantasyTacticsEnums.setUnitGenderFlag FinalFantasyTacticsEnums.GenderFlags.IsEgg false edited
     Assert.Equal(before &&& ~~~0x04uy, cleared.GenderFlags)
+
+// ── Mechanics (formulas and tables from the FFT Battle Mechanics Guide) ───────
+
+module M = FinalFantasyTacticsMechanics
+
+let private loadUnits fileIndex =
+    (FinalFantasyTactics.load (loadCard ()).Files.[fileIndex]).Units
+
+[<Fact>]
+let ``class table has every class in the guide`` () =
+    Assert.Equal(145, (M.getAllClasses ()).Length)
+    let squire = (M.tryGetClass 0x4Auy).Value // generic Squire, used in the guide's worked example
+    Assert.Equal("Squire", squire.Name)
+    Assert.Equal(M.ClassKind.Generic, squire.Kind)
+    Assert.Equal(100, squire.Multipliers.Hp)
+    Assert.Equal(75, squire.Multipliers.Mp)
+    Assert.Equal(11, squire.Growth.Hp)
+    Assert.Equal(None, M.tryGetClass 0x00uy)
+
+[<Fact>]
+let ``displayed stats follow the guide's female squire example`` () =
+    // BMG 7.1: females start with 458752..491519 RHP and 245760..262143 RMP; Squire HPM 100, MPM 75.
+    Assert.Equal(28, M.displayedStat 458752u 100)
+    Assert.Equal(29, M.displayedStat 491519u 100)
+    Assert.Equal(11, M.displayedStat 245760u 75)
+    Assert.Equal(11, M.displayedStat 262143u 75)
+    Assert.Equal(1, M.displayedStat 0u 100) // never below 1
+
+[<Fact>]
+let ``zodiac beasts divide HP and MP by 163840`` () =
+    Assert.Equal(10 * M.displayedStat 1638400u 100, M.displayedStatZodiacBeast 1638400u 100)
+
+[<Fact>]
+let ``level up and down use the guide's worked example`` () =
+    // BMG 7.3: RHP 504000, HPC 11, from level 1 to 2 adds 42000; back down subtracts 45500.
+    let up = M.raiseRaw 11 1 504000u
+    Assert.Equal(546000u, up)
+    Assert.Equal(500500u, M.lowerRaw 11 1 up)
+    Assert.Equal(0xFFFFFFu, M.raiseRaw 1 1 0xFFFFFFu) // stays within 24 bits
+
+[<Fact>]
+let ``projecting to a higher level only increases raw stats and rejects bad levels`` () =
+    let growth = (M.tryGetClass 0x4Auy).Value.Growth
+    let start: M.RawStats =
+        { RawHp = 500000u; RawMp = 250000u; RawSpeed = 98304u; RawPa = 65536u; RawMa = 81920u }
+    let atNinety = M.projectRaw growth 1 90 start
+    Assert.True(atNinety.RawHp > start.RawHp && atNinety.RawPa > start.RawPa && atNinety.RawMa > start.RawMa)
+    let back = M.projectRaw growth 90 1 atNinety
+    Assert.True(back.RawHp < start.RawHp) // up then down in one class loses a little
+    Assert.Throws<ArgumentOutOfRangeException>(fun () -> M.projectRaw growth 0 5 start |> ignore) |> ignore
+
+[<Fact>]
+let ``projecting a sample unit changes level and raw stats only`` () =
+    let u = (loadUnits 0).[1]
+    let lower = (M.tryProjectUnitToLevel 50uy u).Value
+    Assert.Equal(50uy, lower.Level)
+    Assert.True(lower.RawHp < u.RawHp)
+    Assert.Equal(u.Brave, lower.Brave)
+    Assert.Equal(None, M.tryProjectUnitToLevel 50uy { u with JobId = 0x00uy })
+
+[<Fact>]
+let ``initial raw ranges match the guide`` () =
+    let male = M.getInitialRawRanges M.Gender.Male
+    Assert.Equal(491520u, male.Hp.Min)
+    Assert.Equal(524287u, male.Hp.Max)
+    let female = M.getInitialRawRanges M.Gender.Female
+    Assert.Equal(65536u, female.Pa.Min)
+    Assert.Equal(81920u, female.Ma.Max)
+    let ramza = M.getRamzaInitialRawRanges ()
+    Assert.Equal(81920u, ramza.Pa.Min)
+    Assert.Equal(81920u, ramza.Ma.Max)
+    let raw: M.RawStats = { RawHp = 500000u; RawMp = 240000u; RawSpeed = 98304u; RawPa = 81920u; RawMa = 65536u }
+    Assert.True(M.isWithinInitialRawRanges male raw)
+    Assert.False(M.isWithinInitialRawRanges female raw)
+
+[<Fact>]
+let ``gender comes from the flag byte`` () =
+    Assert.Equal(Some M.Gender.Male, M.tryGetGender 0x90uy)
+    Assert.Equal(Some M.Gender.Female, M.tryGetGender 0x40uy)
+    Assert.Equal(Some M.Gender.Monster, M.tryGetGender 0x20uy)
+    Assert.Equal(None, M.tryGetGender 0x10uy)
+
+[<Fact>]
+let ``zodiac chart is symmetric and applies the guide's modifiers`` () =
+    let signs =
+        [ FinalFantasyTactics.Aries; FinalFantasyTactics.Taurus; FinalFantasyTactics.Gemini
+          FinalFantasyTactics.Cancer; FinalFantasyTactics.Leo; FinalFantasyTactics.Virgo
+          FinalFantasyTactics.Libra; FinalFantasyTactics.Scorpio; FinalFantasyTactics.Sagittarius
+          FinalFantasyTactics.Capricorn; FinalFantasyTactics.Aquarius; FinalFantasyTactics.Pisces
+          FinalFantasyTactics.Serpentarius ]
+
+    for a in signs do
+        for b in signs do
+            Assert.Equal(
+                M.getZodiacCompatibility a M.Gender.Male b M.Gender.Female,
+                M.getZodiacCompatibility b M.Gender.Female a M.Gender.Male)
+
+    Assert.Equal(M.Compatibility.Good, M.getZodiacCompatibility FinalFantasyTactics.Aries M.Gender.Male FinalFantasyTactics.Leo M.Gender.Male)
+    Assert.Equal(M.Compatibility.Bad, M.getZodiacCompatibility FinalFantasyTactics.Aries M.Gender.Male FinalFantasyTactics.Cancer M.Gender.Male)
+    // Aries and Libra: worst for the same sex, best for opposite sexes, bad against monsters.
+    Assert.Equal(M.Compatibility.Worst, M.getZodiacCompatibility FinalFantasyTactics.Aries M.Gender.Male FinalFantasyTactics.Libra M.Gender.Male)
+    Assert.Equal(M.Compatibility.Best, M.getZodiacCompatibility FinalFantasyTactics.Aries M.Gender.Male FinalFantasyTactics.Libra M.Gender.Female)
+    Assert.Equal(M.Compatibility.Bad, M.getZodiacCompatibility FinalFantasyTactics.Aries M.Gender.Male FinalFantasyTactics.Libra M.Gender.Monster)
+    Assert.Equal(M.Compatibility.Neutral, M.getZodiacCompatibility FinalFantasyTactics.Serpentarius M.Gender.Male FinalFantasyTactics.Aries M.Gender.Female)
+
+    Assert.Equal(125, M.applyZodiac M.Compatibility.Good 100)
+    Assert.Equal(150, M.applyZodiac M.Compatibility.Best 100)
+    Assert.Equal(75, M.applyZodiac M.Compatibility.Bad 100)
+    Assert.Equal(50, M.applyZodiac M.Compatibility.Worst 100)
+    Assert.Equal(100, M.applyZodiac M.Compatibility.Neutral 100)
+    // BMG 1.3: Death Sentence on a "Good" target is (MA + MA/4) + (30 + 30/4) = MA + MA/4 + 37.
+    Assert.Equal(40 + 10 + 37, M.applyZodiac M.Compatibility.Good 40 + M.applyZodiac M.Compatibility.Good 30)
+
+[<Fact>]
+let ``experience follows the guide's formula and death-modifier table`` () =
+    Assert.Equal(13, M.calculateExp 53 50 false)
+    Assert.Equal(26, M.calculateExp 53 50 true)
+    Assert.Equal(1, M.calculateExp 1 99 false) // never below 1
+    Assert.Equal(23, M.calculateExpOnKill 53 50 false 0)
+    Assert.Equal(13, M.calculateExpOnKill 53 50 false 1)
+    Assert.Equal(9, M.calculateExpOnKill 53 50 false 2)
+    Assert.Equal(6, M.calculateExpOnKill 53 50 false 5)
+    Assert.Equal(5, M.calculateExpOnKill 53 50 false 6)
+    Assert.Equal(5, M.calculateExpOnKill 53 50 false 40)
+    Assert.Throws<ArgumentOutOfRangeException>(fun () -> M.calculateExpOnKill 53 50 false -1 |> ignore) |> ignore
+
+[<Fact>]
+let ``job points and job levels follow the guide`` () =
+    Assert.Equal(8 + 2 * 3 + 99 / 4, M.calculateJp 3 99 false)
+    Assert.Equal((8 + 2 * 3 + 99 / 4) * 3 / 2, M.calculateJp 3 99 true)
+    Assert.Equal(7, M.calculateSharedJp 30)
+    Assert.Equal(0, M.getJobLevel 99)
+    Assert.Equal(1, M.getJobLevel 100)
+    Assert.Equal(2, M.getJobLevel 349)
+    Assert.Equal(3, M.getJobLevel 350)
+    Assert.Equal(7, M.getJobLevel 2099)
+    Assert.Equal(8, M.getJobLevel 2100)
+    Assert.Equal(8, M.getJobLevel 65535)
+
+[<Fact>]
+let ``job levels stored in the sample save agree with the guide except in the dancer slot`` () =
+    // JobLevels holds two jobs per byte, high nibble first. In the sample cards every pair matches the
+    // total-JP thresholds from the guide except a few in slot 18 (the Dancer slot); that one is left to the caller.
+    for fileIndex in [ 0; 1 ] do
+        for u in loadUnits fileIndex do
+            for j in 0 .. 19 do
+                if j <> 18 then
+                    let packed = u.JobLevels.[j / 2]
+                    let stored = if j % 2 = 0 then int (packed >>> 4) else int (packed &&& 0xFuy)
+                    Assert.Equal(stored, M.getJobLevel (int u.TotalJobJp.[j]))
+
+[<Fact>]
+let ``equipment bonuses come from the guide`` () =
+    let bonus id = (M.tryGetEquipmentBonus id).Value
+    Assert.Equal(10, (bonus 0x90uy).Hp) // Leather Helmet
+    Assert.Equal(42, (bonus 0xC0uy).Hp) // Wizard Outfit
+    Assert.Equal(15, (bonus 0xC0uy).Mp)
+    Assert.Equal(2, (bonus 0xCFuy).Pa) // Robe of Lords: PA +2, MA +1
+    Assert.Equal(1, (bonus 0xCFuy).Ma)
+    Assert.Equal(1, (bonus 0xD0uy).Move) // Battle Boots
+    Assert.Equal(1, (bonus 0xD2uy).Jump) // Germinas Boots: Move +1, Jump +1
+    Assert.Equal(1, (bonus 0xD2uy).Move)
+    Assert.Equal(2, (bonus 0xD8uy).Pa) // Genji Gauntlet
+    Assert.Equal(2, (bonus 0xD8uy).Ma)
+    Assert.Equal(1, (bonus 0xA7uy).Speed) // Flash Hat: MA +1, Sp +1
+    Assert.Equal(88, (bonus 0xA7uy).Hp)
+    Assert.Equal(2, (bonus 0x1Euy).Ma) // Rune Blade
+    Assert.Equal(1, (bonus 0x88uy).Ma) // Aegis Shield
+    Assert.Equal(0, (bonus 0x01uy).Hp) // Dagger: listed, no bonus
+    Assert.Equal(None, M.tryGetEquipmentBonus 0xFFuy) // empty slot
+    Assert.Equal(None, M.tryGetEquipmentBonus 0xF0uy)
+
+[<Fact>]
+let ``stats with equipment add the equipped items to the base stats`` () =
+    let u = (loadUnits 0).[0]
+    let b = (M.tryGetBaseStats u).Value
+    let s = (M.tryGetStatsWithEquipment u).Value
+    let e = M.getEquipmentBonus u
+    Assert.Equal(b.Hp + e.Hp, s.Hp)
+    Assert.Equal(b.Ma + e.Ma, s.Ma)
+    Assert.Equal(b.Move + e.Move, s.Move)
+    // The guide's Soldier Office recruit: Clothes (HP +5) and Leather Hat (HP +8) add 13 HP.
+    let recruit = { u with Head = 0x9Duy; Body = 0xBAuy; Accessory = 0xFFuy; RightHandWeapon = 0xFFuy; RightHandShield = 0xFFuy; LeftHandWeapon = 0xFFuy; LeftHandShield = 0xFFuy }
+    Assert.Equal(13, (M.getEquipmentBonus recruit).Hp)
+    Assert.Equal(0, (M.getEquipmentBonus recruit).Mp)
+
+[<Fact>]
+let ``sample units get plausible displayed stats`` () =
+    for fileIndex in [ 0; 1 ] do
+        for u in (loadUnits fileIndex) |> Array.take 6 do
+            let s = (M.tryGetStatsWithEquipment u).Value
+            Assert.InRange(s.Hp, 1, 1999)
+            Assert.InRange(s.Pa, 1, 99)
+            Assert.InRange(s.Speed, 1, 99)

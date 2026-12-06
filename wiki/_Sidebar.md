@@ -9,6 +9,7 @@
 
 - [Memory Card Format](Memory-Card-Format)
 - [FFT Save Format](FFT-Save-Format)
+- [Battle Mechanics](Battle-Mechanics)
 
 **Project**
 

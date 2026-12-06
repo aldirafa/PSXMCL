@@ -8,6 +8,9 @@
 | `FinalFantasyTactics.fs` | FFT save model and `With...` helpers |
 | `FinalFantasyTactics.Enums.fs` | Typed enums and slot helpers |
 | `FinalFantasyTactics.Strings.fs` | Names, text encoding, display helpers |
+| `FinalFantasyTactics.Mechanics.fs` | Battle-mechanics formulas and the class and equipment lookups |
+| `FinalFantasyTactics.MechanicsData.fs` | Generated tables from the Battle Mechanics Guide. Do not edit by hand |
+| `tools/generate_bmg_data.py` | Rebuilds `FinalFantasyTactics.MechanicsData.fs` from the guide |
 | `PSXMCL.fsproj` | The package, including its `<Version>` |
 | `tests/PSXMCL.Tests` | xUnit tests, using `Final Fantasy Tactics_1.mcd` as a sample |
 | `assets/readme` | SVG art used by the README and this wiki |
@@ -36,6 +39,16 @@ CI runs the same two commands on every push to `main` and on pull requests. Plea
 ## Adding data
 
 Identity names live in `specialCharacterNames` in `FinalFantasyTactics.Strings.fs`. When you add or correct a name, say where it comes from (FFHacktics wiki, GameShark handbook, your own save).
+
+## Regenerating the mechanics tables
+
+The class and equipment tables are transcribed from the [FFT Battle Mechanics Guide](https://www.m-l.org/~greerga/fftnet/fftmech/) by Aerostar. To rebuild them, download the guide's text file and run:
+
+```bash
+python3 tools/generate_bmg_data.py fftmech65.txt > FinalFantasyTactics.MechanicsData.fs
+```
+
+The script stops with a message if a class entry does not parse. The guide is not stored in the repository; keep Aerostar's credit in the README and in the file header when you change anything here.
 
 ## Docs and the wiki
 

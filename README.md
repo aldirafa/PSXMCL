@@ -90,6 +90,7 @@ Next
 | `FinalFantasyTactics` | Parses an FFT save block into typed records: main character, roster units, inventory, fur shop, options. Unknown bytes survive a round trip. |
 | `FinalFantasyTacticsEnums` | Typed helpers for palettes, gender flags, equipment slots and ability slots. |
 | `FinalFantasyTacticsStrings` | Turns raw values into text: item, job and zodiac names, character identities, FFT's own text encoding. |
+| `FinalFantasyTacticsMechanics` | Battle mechanics: raw stats to the numbers shown in game (with or without equipment), level up and down, zodiac compatibility, EXP and JP formulas. |
 
 XML documentation ships with the package, so IntelliSense works out of the box.
 
@@ -160,6 +161,31 @@ Every field of a save and of a unit can be edited from C# and VB:
 - **Unit:** `WithUnitLevel`, `WithUnitJob`, `WithUnitExperience`, `WithUnitBraveFaith`, `WithUnitStats`, `WithUnitNickname`, `WithUnitJobJp`, `WithUnitCharacterIdentity`, `WithUnitPartyId`, `WithUnitPalette`, `WithUnitGenderFlags`, `WithUnitBirthday`, `WithUnitZodiac`, `WithUnitSecondarySkillset`, `WithUnitReactionAbility`, `WithUnitSupportAbility`, `WithUnitMovementAbility`, `WithUnitNameId`, `WithUnitUnlockedJobs`, `WithUnitJobAbilities`, `WithUnitJobLevels`.
 - **Typed, in `FinalFantasyTacticsEnums`:** `SetEquipment`, `SetAbility`, `SetUnitIdentity`, `SetUnitPalette`, `SetUnitGenderFlag`.
 
+## Battle mechanics
+
+A save stores *raw* stats; the game shows numbers derived from them by class multipliers and equipment. `FinalFantasyTacticsMechanics` does that conversion, with the stats of a unit alone or with the bonuses of what it wears:
+
+```fsharp
+open PSXMCL
+
+let fft  = FinalFantasyTactics.load (MemoryCard.read "Final Fantasy Tactics_1.mcd").Files.[0]
+let ramza = fft.Units.[0]
+
+let alone = FinalFantasyTacticsMechanics.tryGetBaseStats ramza            // no equipment
+let worn  = FinalFantasyTacticsMechanics.tryGetStatsWithEquipment ramza   // with equipment
+
+let s = worn.Value
+printfn "HP %d  MP %d  Speed %d  PA %d  MA %d  Move %d  Jump %d" s.Hp s.Mp s.Speed s.Pa s.Ma s.Move s.Jump
+```
+
+```text
+HP 1112  MP 375  Speed 22  PA 34  MA 30  Move 5  Jump 3
+```
+
+The same unit without equipment has HP 912, MP 295, Speed 20, PA 32 and MA 25. Both come back as `None` (or `null` in C#) when the unit's job ID is not a class in the guide. The module also covers level up and down projection, the raw-stat ranges of new units, zodiac compatibility, and the EXP and JP formulas; see the [wiki page](https://github.com/aldirafa/PSXMCL/wiki/Battle-Mechanics).
+
+> The formulas and the class and equipment tables come from the **FFT Battle Mechanics Guide** by **Aerostar** ([homepage](https://www.m-l.org/~greerga/fftnet/fftmech/)). See [Credits](#credits).
+
 ## Good to know
 
 - **FFT text is not ASCII.** Names use the game's own character table. Use `encodeMainCharacterName` and `getMainCharacterName` (letters, digits and spaces) instead of writing bytes yourself.
@@ -172,8 +198,15 @@ Every field of a save and of a unit can be edited from C# and VB:
 | | |
 | --- | --- |
 | [USAGE.md](USAGE.md) | Step-by-step scenarios in F#, C# and VB |
-| [Wiki](https://github.com/aldirafa/PSXMCL/wiki) | Getting started, card and save format reference, cookbook, FAQ, contributing |
+| [Wiki](https://github.com/aldirafa/PSXMCL/wiki) | Getting started, card and save format reference, battle mechanics, cookbook, FAQ, contributing |
 | [Source](MemoryCard.fs) | [`MemoryCard.fs`](MemoryCard.fs) · [`FinalFantasyTactics.fs`](FinalFantasyTactics.fs) · [`.Enums.fs`](FinalFantasyTactics.Enums.fs) · [`.Strings.fs`](FinalFantasyTactics.Strings.fs) |
+
+## Credits
+
+PSXMCL stands on community research. Thank you to:
+
+- **Aerostar**, for the [FFT Battle Mechanics Guide](https://www.m-l.org/~greerga/fftnet/fftmech/): the stat, level-up, zodiac, EXP and JP formulas and the class and equipment tables behind `FinalFantasyTacticsMechanics`. Aerostar's GameShark Handbook also gave the character and sprite IDs.
+- The [FFHacktics wiki](https://ffhacktics.com/wiki/Memory_Card_Format) and its contributors, for the memory-card and save-data layout.
 
 ## Support
 

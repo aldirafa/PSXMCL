@@ -7,7 +7,7 @@
     <IsPackable>true</IsPackable>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>PSXMCL</PackageId>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Authors>Aldian Hudaya</Authors>
     <Description>PSX Memory Card and Final Fantasy Tactics save-data library.</Description>
@@ -24,6 +24,8 @@
     <Compile Include="FinalFantasyTactics.fs" />
     <Compile Include="FinalFantasyTactics.Enums.fs" />
     <Compile Include="FinalFantasyTactics.Strings.fs" />
+    <Compile Include="FinalFantasyTactics.MechanicsData.fs" />
+    <Compile Include="FinalFantasyTactics.Mechanics.fs" />
   </ItemGroup>
 
   <ItemGroup>

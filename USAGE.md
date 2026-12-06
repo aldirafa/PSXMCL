@@ -18,6 +18,7 @@ dotnet add package PSXMCL
 6. [Use lookup helpers directly](#6-use-lookup-helpers-directly)
 7. [Edit a single unit](#7-edit-a-single-unit)
 8. [Change identity, palette and flags](#8-change-identity-palette-and-flags)
+9. [Show the stats the game would display](#9-show-the-stats-the-game-would-display)
 
 > **Using C# or VB?** F# records cannot be copied with `with` from those languages. Use the `With...` helpers on `FinalFantasyTactics`; each returns an updated copy and never mutates the original. A tuple property such as `SaveDate` is read as `Item1` / `Item2`.
 
@@ -404,6 +405,70 @@ editedUnit = FinalFantasyTacticsEnums.SetUnitGenderFlag(FinalFantasyTacticsEnums
 
 var editedFft = FinalFantasyTactics.WithUnit(1, editedUnit, fft);
 ```
+
+## 9. Show the stats the game would display
+
+A save stores raw stats. `FinalFantasyTacticsMechanics` turns them into the numbers the game shows, using the unit's class and (optionally) its equipment. Formulas and tables come from the FFT Battle Mechanics Guide by Aerostar ([homepage](https://www.m-l.org/~greerga/fftnet/fftmech/)).
+
+The results are options: `None` in F#, `null` in C# and `Nothing` in VB when the unit's job ID is not a class in the guide.
+
+### F#
+
+```fsharp
+open PSXMCL
+
+let memoryCard = MemoryCard.read "save.mcd"
+let fft = FinalFantasyTactics.load memoryCard.Files.[0]
+let unit = fft.Units.[0]
+
+match FinalFantasyTacticsMechanics.tryGetStatsWithEquipment unit with
+| Some s -> printfn "HP %d  MP %d  Speed %d  PA %d  MA %d  Move %d  Jump %d" s.Hp s.Mp s.Speed s.Pa s.Ma s.Move s.Jump
+| None -> printfn "Unknown class"
+
+// The same unit if it were level 50 (raw stats recalculated within its current class)
+let atFifty = FinalFantasyTacticsMechanics.tryProjectUnitToLevel 50uy unit
+```
+
+### Visual Basic .NET
+
+```vb
+Imports PSXMCL
+
+Dim card = MemoryCard.Read("save.mcd")
+Dim fft = FinalFantasyTactics.Load(card.Files(0))
+Dim unit = fft.Units(0)
+
+Dim stats = FinalFantasyTacticsMechanics.TryGetStatsWithEquipment(unit)
+If stats IsNot Nothing Then
+    Dim s = stats.Value
+    Console.WriteLine($"HP {s.Hp}  MP {s.Mp}  Speed {s.Speed}  PA {s.Pa}  MA {s.Ma}  Move {s.Move}  Jump {s.Jump}")
+End If
+
+' The same unit if it were level 50 (raw stats recalculated within its current class)
+Dim atFifty = FinalFantasyTacticsMechanics.TryProjectUnitToLevel(50, unit)
+```
+
+### C#
+
+```csharp
+using PSXMCL;
+
+var memoryCard = MemoryCard.Read("save.mcd");
+var fft = FinalFantasyTactics.Load(memoryCard.Files[0]);
+var unit = fft.Units[0];
+
+var stats = FinalFantasyTacticsMechanics.TryGetStatsWithEquipment(unit);
+if (stats != null)
+{
+    var s = stats.Value;
+    Console.WriteLine($"HP {s.Hp}  MP {s.Mp}  Speed {s.Speed}  PA {s.Pa}  MA {s.Ma}  Move {s.Move}  Jump {s.Jump}");
+}
+
+// The same unit if it were level 50 (raw stats recalculated within its current class)
+var atFifty = FinalFantasyTacticsMechanics.TryProjectUnitToLevel(50, unit);
+```
+
+Use `TryGetBaseStats` for the stats without equipment. More in the [wiki](https://github.com/aldirafa/PSXMCL/wiki/Battle-Mechanics).
 
 ## Notes
 

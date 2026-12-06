@@ -1,0 +1,59 @@
+name: Sync wiki
+
+# Publishes the wiki/ folder to the GitHub wiki of this repository.
+# Edit pages in wiki/ and merge to main. Edits made in the wiki web editor are overwritten.
+#
+# One-time setup: enable the Wiki feature and create its first page in the GitHub UI,
+# because GitHub only creates the wiki repository at that point.
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'wiki/**'
+      - '.github/workflows/wiki-sync.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: wiki-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4.2.2
+
+      - name: Publish wiki/ to the GitHub wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          wiki_dir="$RUNNER_TEMP/wiki"
+          if ! git clone --quiet "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.wiki.git" "$wiki_dir"; then
+            echo "::error::Could not clone the wiki. Enable the Wiki feature and create its first page in the GitHub UI, then run this workflow again."
+            exit 1
+          fi
+
+          # Make the wiki an exact copy of wiki/ (removed pages are removed too).
+          find "$wiki_dir" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R wiki/. "$wiki_dir/"
+
+          cd "$wiki_dir"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki is already up to date."
+            exit 0
+          fi
+
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "Sync wiki from ${SHA}"
+          git push --quiet origin HEAD

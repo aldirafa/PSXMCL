@@ -588,6 +588,85 @@ module FinalFantasyTacticsStrings =
         if quantity = 0uy then "" else sprintf "x%u" quantity
 
 
+    // Special-character IDs (unit byte 0x00; also the matching special job/sprite IDs).
+    // Source: Aerostar's GameShark Handbook sprite/job table. 0x39 and 0x3A are listed there
+    // only as glitchy/unknown sprites, so they are left out.
+    let private specialCharacterNames =
+        Map.ofList
+            [
+                (0x01uy, "Ramza (Chapter 1)")
+                (0x02uy, "Ramza (Chapter 2/3)")
+                (0x03uy, "Ramza (Chapter 4)")
+                (0x04uy, "Delita (Chapter 1)")
+                (0x05uy, "Delita (Second Incarnation)")
+                (0x06uy, "Delita (Final Incarnation)")
+                (0x07uy, "Algus")
+                (0x08uy, "Zalbag")
+                (0x09uy, "Dycedarg")
+                (0x0Auy, "Larg")
+                (0x0Buy, "Goltana")
+                (0x0Cuy, "Ovelia")
+                (0x0Duy, "Orlandu")
+                (0x0Euy, "Funeral")
+                (0x0Fuy, "Reis (Human)")
+                (0x10uy, "Zalmo")
+                (0x11uy, "Gafgarion")
+                (0x12uy, "Malak")
+                (0x13uy, "Simon")
+                (0x14uy, "Alma")
+                (0x15uy, "Olan")
+                (0x16uy, "Mustadio")
+                (0x17uy, "Gafgarion")
+                (0x18uy, "Draclau")
+                (0x19uy, "Rafa")
+                (0x1Auy, "Malak")
+                (0x1Buy, "Elmdor")
+                (0x1Cuy, "Teta")
+                (0x1Duy, "Barinten")
+                (0x1Euy, "Agrias")
+                (0x1Fuy, "Beowulf")
+                (0x20uy, "Wiegraf (First Incarnation)")
+                (0x21uy, "Balmafula")
+                (0x22uy, "Mustadio")
+                (0x23uy, "Rudvich")
+                (0x24uy, "Vormav")
+                (0x25uy, "Rofel")
+                (0x26uy, "Izlude")
+                (0x27uy, "Kletian")
+                (0x28uy, "Wiegraf (Second Incarnation)")
+                (0x29uy, "Rafa")
+                (0x2Auy, "Meliadoul")
+                (0x2Buy, "Balk")
+                (0x2Cuy, "Alma")
+                (0x2Duy, "Celia")
+                (0x2Euy, "Lede")
+                (0x2Fuy, "Meliadoul")
+                (0x30uy, "Alma")
+                (0x31uy, "Ajora")
+                (0x32uy, "Cloud")
+                (0x33uy, "Zalbag (Possessed)")
+                (0x34uy, "Agrias")
+                (0x35uy, "Male Chemist")
+                (0x36uy, "Male Priest")
+                (0x37uy, "Male Wizard")
+                (0x38uy, "Male Oracle")
+                (0x3Buy, "Lede")
+                (0x3Cuy, "Velius")
+                (0x3Duy, "Male Knight (Undead)")
+                (0x3Euy, "Zalera")
+                (0x3Fuy, "Male Archer (Undead)")
+                (0x40uy, "Hashmalum")
+                (0x41uy, "Altima (First Incarnation)")
+                (0x42uy, "Male Wizard (Undead)")
+                (0x43uy, "Queklain")
+                (0x44uy, "Female Time Mage (Undead)")
+                (0x45uy, "Adramelk")
+                (0x46uy, "Male Oracle (Undead)")
+                (0x47uy, "Female Summoner (Undead)")
+                (0x48uy, "Reis (Dragon)")
+                (0x49uy, "Altima (Second Incarnation)")
+            ]
+
     // ----- Public formatting functions -----
 
     /// <summary>Gets the display name for an FFT item ID.</summary>
@@ -627,23 +706,22 @@ module FinalFantasyTacticsStrings =
 
     /// <summary>Gets a display name for a unit character-identity byte.</summary>
     /// <param name="identity">The raw character identity value from unit data.</param>
-    /// <returns>A human-readable identity label.</returns>
+    /// <returns>
+    /// A human-readable identity label. Special characters (0x01-0x49) use the game's sprite
+    /// names; several story characters legitimately have more than one ID (one per incarnation),
+    /// for example Mustadio 0x16/0x22 and Rafa 0x19/0x29. 0x80, 0x81 and 0x82 are the generic
+    /// male, female and monster identities.
+    /// </returns>
     [<CompiledName("GetCharacterIdentityName")>]
     let getCharacterIdentityName (identity: byte) =
         match identity with
         | 0x80uy -> "Male"
         | 0x81uy -> "Female"
         | 0x82uy -> "Monster"
-        | 0x01uy -> "Ramza"
-        | 0x04uy -> "Delita"
-        | 0x1Euy -> "Agrias"
-        | 0x16uy -> "Mustadio"
-        | 0x2Auy -> "Meliadoul"
-        | 0x29uy -> "Rafa"
-        | 0x12uy -> "Malak"
-        | 0x22uy -> "Mustadio"
-        | 0x32uy -> "Cloud"
-        | _ -> sprintf "Character 0x%02X" identity
+        | _ ->
+            match Map.tryFind identity specialCharacterNames with
+            | Some name -> name
+            | None -> sprintf "Character 0x%02X" identity
 
     /// <summary>Formats the save date for display.</summary>
     /// <param name="month">Save month byte (<c>SaveDate</c> item 1).</param>

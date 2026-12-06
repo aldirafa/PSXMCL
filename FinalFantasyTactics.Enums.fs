@@ -24,11 +24,14 @@ module FinalFantasyTacticsEnums =
     /// Known character identity values used in unit records.
     /// </summary>
     /// <remarks>
-    /// This enum intentionally exposes common/safe constants and generic identities.
+    /// This enum intentionally exposes common/safe constants and generic identities; it is not exhaustive
+    /// (several story characters have one ID per incarnation). Use <c>FinalFantasyTacticsStrings.getCharacterIdentityName</c> for the full list.
     /// The full 0x00-0x7F identity range is sparse and should still be treated as raw bytes when needed.
     /// </remarks>
     type CharacterIdentity =
         | Ramza = 0x01uy
+        | RamzaChapter23 = 0x02uy
+        | RamzaChapter4 = 0x03uy
         | Delita = 0x04uy
         | Agrias = 0x1Euy
         | Mustadio = 0x16uy
@@ -47,6 +50,8 @@ module FinalFantasyTacticsEnums =
         | Nanten = 2uy
         | DeathCorps = 3uy
         | GlabadosChurch = 4uy
+        /// <summary>Renders the sprite completely black ("shadows").</summary>
+        | Shadows = 5uy
 
     /// <summary>
     /// Bit flags stored in <c>UnitStats.GenderFlags</c>.
@@ -97,6 +102,7 @@ module FinalFantasyTacticsEnums =
         | 2uy -> Some Palette.Nanten
         | 3uy -> Some Palette.DeathCorps
         | 4uy -> Some Palette.GlabadosChurch
+        | 5uy -> Some Palette.Shadows
         | _ -> None
 
     /// <summary>Reads raw gender-flag bits as a typed <see cref="GenderFlags"/> value.</summary>

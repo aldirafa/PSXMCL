@@ -181,6 +181,26 @@ let ``formats stacks and unknown ids`` () =
     Assert.Equal("Dagger", FinalFantasyTacticsStrings.formatItemStack 1uy 0uy)
     Assert.Equal("01/05", FinalFantasyTacticsStrings.getSaveDateText (1uy, 5uy))
 
+[<Fact>]
+let ``sample save unit 0 is Ramza chapter 2-3`` () =
+    let fft = FinalFantasyTactics.load (loadCard ()).Files.[0]
+    Assert.Equal("Ramza (Chapter 2/3)", FinalFantasyTacticsStrings.getCharacterIdentityName fft.Units.[0].CharacterIdentity)
+
+[<Fact>]
+let ``character identity names follow the GameShark table`` () =
+    let name = FinalFantasyTacticsStrings.getCharacterIdentityName
+    Assert.Equal("Male", name 0x80uy)
+    Assert.Equal("Female", name 0x81uy)
+    Assert.Equal("Monster", name 0x82uy)
+    // One story character, several incarnations.
+    Assert.Equal("Mustadio", name 0x16uy)
+    Assert.Equal("Mustadio", name 0x22uy)
+    Assert.Equal("Rafa", name 0x19uy)
+    Assert.Equal("Rafa", name 0x29uy)
+    Assert.Equal("Meliadoul", name 0x2Fuy)
+    Assert.Equal("Cloud", name 0x32uy)
+    Assert.Equal("Character 0x7B", name 0x7Buy)
+
 // ── Enums ─────────────────────────────────────────────────────────────────────
 
 [<Fact>]
@@ -190,3 +210,8 @@ let ``gender flags can be set and cleared`` () =
     Assert.True(FinalFantasyTacticsEnums.hasGenderFlag FinalFantasyTacticsEnums.GenderFlags.IsEgg v)
     let v2 = FinalFantasyTacticsEnums.setGenderFlag FinalFantasyTacticsEnums.GenderFlags.IsEgg false v
     Assert.Equal(byte open', v2)
+
+[<Fact>]
+let ``palette 5 is the shadows palette`` () =
+    Assert.Equal(Some FinalFantasyTacticsEnums.Palette.Shadows, FinalFantasyTacticsEnums.tryPalette 5uy)
+    Assert.Equal(None, FinalFantasyTacticsEnums.tryPalette 6uy)

@@ -76,6 +76,11 @@ for k in range(b1, c1):
     elif not l.strip():
         cur = None if lines[k + 1:k + 2] and not lines[k + 1].startswith(" ") else cur
 
+# The guide lists 0xEE as Salty Rage and 0xEF as Setiemson. The GameShark Handbook's memory
+# table (items stored in ID order) and the game's own names put Setiemson at 0xEE and Salty
+# Rage at 0xEF. Bonuses belong to the item, so swap the two entries to follow the item IDs.
+items[0xEE], items[0xEF] = items[0xEF], items[0xEE]
+
 
 def bonuses(it):
     hp = mp = 0

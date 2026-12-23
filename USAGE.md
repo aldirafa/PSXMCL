@@ -468,7 +468,9 @@ if (stats != null)
 var atFifty = FinalFantasyTacticsMechanics.TryProjectUnitToLevel(50, unit);
 ```
 
-Use `TryGetBaseStats` for the stats without equipment. More in the [wiki](https://github.com/aldirafa/PSXMCL/wiki/Battle-Mechanics).
+Use `TryGetBaseStats` for the stats without equipment.
+
+The same module also has the guide's Brave and Faith rules: `GetInitialBraveFaithRange`, `CalculatePermanentGain`, `IsChicken`, `GetBraveStanding` and `GetFaithStanding` (whether a unit would leave the party). They only compute; nothing is enforced. More in the [wiki](https://github.com/aldirafa/PSXMCL/wiki/Battle-Mechanics).
 
 ## Notes
 

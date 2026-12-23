@@ -109,6 +109,22 @@ module FinalFantasyTacticsMechanics =
         | Best = 3
         | Worst = 4
 
+    /// <summary>Where a unit was generated; each source has its own range of starting Brave and Faith.</summary>
+    type BraveFaithOrigin =
+        | GameStart = 0
+        | RandomEnemy = 1
+        | SoldierOffice = 2
+        | MonsterEgg = 3
+
+    /// <summary>An inclusive range of Brave or Faith values.</summary>
+    type BraveFaithRange = { Min: int; Max: int }
+
+    /// <summary>How a Brave or Faith value stands against the limits that make a unit leave the party.</summary>
+    type PartyStanding =
+        | Safe = 0
+        | Warning = 1
+        | Leaves = 2
+
     // ── Class and equipment tables ────────────────────────────────────────────────
 
     let private block (a: int[]) : StatBlock =
@@ -377,8 +393,8 @@ module FinalFantasyTacticsMechanics =
 
     // ── Initial raw stats ─────────────────────────────────────────────────────────
 
-    let private range lo hi = { Min = lo; Max = hi }
-    let private fixedAt v = { Min = v; Max = v }
+    let private range lo hi : RawRange = { Min = lo; Max = hi }
+    let private fixedAt v : RawRange = { Min = v; Max = v }
 
     /// <summary>Raw stat ranges for a new level-1 unit of the given gender (BMG section 7.1).</summary>
     /// <param name="gender">Gender, or <see cref="Gender.Monster"/>.</param>
@@ -588,9 +604,69 @@ module FinalFantasyTacticsMechanics =
     /// <summary>Job level (0 to 8) that follows from the total JP gained in a job (BMG section 6.3).</summary>
     /// <param name="totalJp">Total JP gained in the job.</param>
     /// <remarks>
-    /// In the sample save this agrees with the levels stored in <c>UnitStats.JobLevels</c> for every job slot except a
-    /// few in slot 18 (Dancer), where the stored level is one lower. Treat the stored value as the game's own bookkeeping.
+    /// In the sample save this agrees with the levels stored in <c>UnitStats.JobLevels</c> for every job slot except
+    /// slot 18 (Dancer), where the stored level is sometimes one lower. The sample only bounds the Dancer's real
+    /// thresholds: level 4 starts above 676 and at or below 709 JP, and level 8 above 2721 and at or below 3000 JP.
+    /// Treat the stored value as the game's own bookkeeping.
     /// </remarks>
     [<CompiledName("GetJobLevel")>]
     let getJobLevel (totalJp: int) : int =
         jobLevelThresholds |> Array.filter (fun t -> totalJp >= t) |> Array.length
+
+    // ── Brave and Faith ───────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Range of Brave and Faith a unit is generated with (BMG section 6.10): 45 to 74 at the start of the game and for
+    /// random enemies, 40 to 70 for soldier-office recruits and monster eggs.
+    /// </summary>
+    /// <param name="origin">Where the unit was generated.</param>
+    [<CompiledName("GetInitialBraveFaithRange")>]
+    let getInitialBraveFaithRange (origin: BraveFaithOrigin) : BraveFaithRange =
+        match origin with
+        | BraveFaithOrigin.GameStart
+        | BraveFaithOrigin.RandomEnemy -> ({ Min = 45; Max = 74 }: BraveFaithRange)
+        | BraveFaithOrigin.SoldierOffice
+        | BraveFaithOrigin.MonsterEgg -> ({ Min = 40; Max = 70 }: BraveFaithRange)
+        | _ -> raise (ArgumentOutOfRangeException("origin", origin, "Unknown origin."))
+
+    /// <summary>
+    /// Permanent Brave or Faith change after a battle (BMG section 6.10): the in-battle change divided by four,
+    /// truncated toward zero. For every four points gained or lost in battle, one is gained or lost permanently.
+    /// </summary>
+    /// <param name="valueAtStart">Brave or Faith at the start of the battle.</param>
+    /// <param name="valueAtEnd">Brave or Faith at the end of the battle.</param>
+    /// <remarks>The result is a change, not a new value; add it to the stored Brave or Faith yourself.</remarks>
+    [<CompiledName("CalculatePermanentGain")>]
+    let calculatePermanentGain (valueAtStart: int) (valueAtEnd: int) : int = (valueAtEnd - valueAtStart) / 4
+
+    /// <summary>Whether a unit with this in-battle Brave is a Chicken (Brave below 10).</summary>
+    /// <param name="brave">In-battle Brave.</param>
+    [<CompiledName("IsChicken")>]
+    let isChicken (brave: int) : bool = brave < 10
+
+    /// <summary>
+    /// How in-battle Brave at the end of a battle affects party membership (BMG section 6.10): 5 or lower leaves,
+    /// 6 to 15 sometimes shows a warning.
+    /// </summary>
+    /// <param name="brave">Brave at the end of the battle.</param>
+    /// <remarks>Ramza and guests never leave; the guide's rule does not apply to them, so exclude them yourself.</remarks>
+    [<CompiledName("GetBraveStanding")>]
+    let getBraveStanding (brave: int) : PartyStanding =
+        if brave <= 5 then PartyStanding.Leaves
+        elif brave <= 15 then PartyStanding.Warning
+        else PartyStanding.Safe
+
+    /// <summary>
+    /// How in-battle Faith at the end of a battle affects party membership (BMG section 6.10): 95 or higher leaves,
+    /// 85 to 94 sometimes shows a warning.
+    /// </summary>
+    /// <param name="faith">Faith at the end of the battle.</param>
+    /// <remarks>
+    /// The guide's introduction says 94 or greater, while its section on Brave and Faith says 95; the section is used.
+    /// Ramza and guests never leave; exclude them yourself.
+    /// </remarks>
+    [<CompiledName("GetFaithStanding")>]
+    let getFaithStanding (faith: int) : PartyStanding =
+        if faith >= 95 then PartyStanding.Leaves
+        elif faith >= 85 then PartyStanding.Warning
+        else PartyStanding.Safe

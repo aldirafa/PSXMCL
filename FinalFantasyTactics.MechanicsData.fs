@@ -400,6 +400,6 @@ module internal FinalFantasyTacticsMechanicsData =
             (0xEBuy, [| 0; 0; 0; 0; 0; 0; 0 |]) // Vanish Mantle
             (0xECuy, [| 0; 0; 0; 0; 0; 0; 0 |]) // Chantage
             (0xEDuy, [| 0; 0; 0; 0; 0; 0; 0 |]) // Cherche
-            (0xEEuy, [| 0; 0; 0; 0; 0; 0; 0 |]) // Salty Rage
-            (0xEFuy, [| 0; 0; 0; 0; 1; 0; 0 |]) // Setiemson
+            (0xEEuy, [| 0; 0; 0; 0; 1; 0; 0 |]) // Setiemson
+            (0xEFuy, [| 0; 0; 0; 0; 0; 0; 0 |]) // Salty Rage
         |]

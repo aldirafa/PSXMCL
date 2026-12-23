@@ -13,7 +13,7 @@
 | `tools/generate_bmg_data.py` | Rebuilds `FinalFantasyTactics.MechanicsData.fs` from the guide |
 | `PSXMCL.fsproj` | The package, including its `<Version>` |
 | `tests/PSXMCL.Tests` | xUnit tests, using `Final Fantasy Tactics_1.mcd` as a sample |
-| `assets/readme` | SVG art used by the README and this wiki |
+| `assets/readme` | SVG art used by the wiki, plus PNG renders of the README images (nuget.org does not show SVG) |
 | `wiki/` | Source of this wiki |
 | `.github/workflows` | CI, NuGet publishing, wiki sync |
 
@@ -57,6 +57,7 @@ The wiki is not edited in the browser. Its source is the `wiki/` folder, and the
 - Page names are file names: `Memory-Card-Format.md` becomes "Memory Card Format".
 - `_Sidebar.md` is the navigation. Add new pages there.
 - Images come from `assets/readme` through `raw.githubusercontent.com` URLs.
+- The README shows `hero.png` and `workflow.png` because nuget.org does not render SVG. When you change `hero.svg` or `workflow.svg`, render the PNG again at twice the size (2400 px wide).
 
 **One-time setup.** GitHub creates the wiki repository only when its first page exists. In the repository, open **Settings**, make sure **Wiki** is enabled, then open the **Wiki** tab and choose **Create the first page**, and save any text. After that, run **Actions > Sync wiki > Run workflow** once. The workflow fails with a clear message if the wiki does not exist yet.
 

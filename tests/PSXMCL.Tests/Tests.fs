@@ -492,6 +492,10 @@ let ``equipment bonuses come from the guide`` () =
     Assert.Equal(2, (bonus 0x1Euy).Ma) // Rune Blade
     Assert.Equal(1, (bonus 0x88uy).Ma) // Aegis Shield
     Assert.Equal(0, (bonus 0x01uy).Hp) // Dagger: listed, no bonus
+    Assert.Equal(1, (bonus 0xEEuy).Ma) // Setiemson: MA +1 (the guide lists the two last accessories in the other order)
+    Assert.Equal(0, (bonus 0xEFuy).Ma) // Salty Rage
+    Assert.Equal("Setiemson", FinalFantasyTacticsStrings.getItemName 0xEEuy)
+    Assert.Equal("Salty Rage", FinalFantasyTacticsStrings.getItemName 0xEFuy)
     Assert.Equal(None, M.tryGetEquipmentBonus 0xFFuy) // empty slot
     Assert.Equal(None, M.tryGetEquipmentBonus 0xF0uy)
 
@@ -517,3 +521,35 @@ let ``sample units get plausible displayed stats`` () =
             Assert.InRange(s.Hp, 1, 1999)
             Assert.InRange(s.Pa, 1, 99)
             Assert.InRange(s.Speed, 1, 99)
+
+[<Fact>]
+let ``brave and faith ranges and permanent gains follow the guide`` () =
+    let start = M.getInitialBraveFaithRange M.BraveFaithOrigin.GameStart
+    Assert.Equal(45, start.Min)
+    Assert.Equal(74, start.Max)
+    Assert.Equal(start, M.getInitialBraveFaithRange M.BraveFaithOrigin.RandomEnemy)
+    let office = M.getInitialBraveFaithRange M.BraveFaithOrigin.SoldierOffice
+    Assert.Equal(40, office.Min)
+    Assert.Equal(70, office.Max)
+    Assert.Equal(office, M.getInitialBraveFaithRange M.BraveFaithOrigin.MonsterEgg)
+    Assert.Throws<ArgumentOutOfRangeException>(fun () ->
+        M.getInitialBraveFaithRange (enum<M.BraveFaithOrigin> 9) |> ignore)
+    |> ignore
+    Assert.Equal(2, M.calculatePermanentGain 50 58)
+    Assert.Equal(1, M.calculatePermanentGain 50 57)
+    Assert.Equal(0, M.calculatePermanentGain 50 53)
+    Assert.Equal(-2, M.calculatePermanentGain 50 42)
+    Assert.Equal(0, M.calculatePermanentGain 50 47) // truncates toward zero, as the game does
+
+[<Fact>]
+let ``brave and faith limits decide who stays in the party`` () =
+    Assert.True(M.isChicken 9)
+    Assert.False(M.isChicken 10)
+    Assert.Equal(M.PartyStanding.Leaves, M.getBraveStanding 5)
+    Assert.Equal(M.PartyStanding.Warning, M.getBraveStanding 6)
+    Assert.Equal(M.PartyStanding.Warning, M.getBraveStanding 15)
+    Assert.Equal(M.PartyStanding.Safe, M.getBraveStanding 16)
+    Assert.Equal(M.PartyStanding.Safe, M.getFaithStanding 84)
+    Assert.Equal(M.PartyStanding.Warning, M.getFaithStanding 85)
+    Assert.Equal(M.PartyStanding.Warning, M.getFaithStanding 94)
+    Assert.Equal(M.PartyStanding.Leaves, M.getFaithStanding 95)

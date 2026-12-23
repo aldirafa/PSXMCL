@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="PSXMCL: a .NET library to read, edit and write PlayStation memory cards and Final Fantasy Tactics saves. A 16-block memory card shows the directory in block 0 and the FFT save in block 1.">
+  <img src="https://raw.githubusercontent.com/aldirafa/PSXMCL/main/assets/readme/hero.png" width="100%" alt="PSXMCL: a .NET library to read, edit and write PlayStation memory cards and Final Fantasy Tactics saves. A 16-block memory card shows the directory in block 0 and the FFT save in block 1.">
 </p>
 
 <p align="center">
@@ -90,14 +90,14 @@ Next
 | `FinalFantasyTactics` | Parses an FFT save block into typed records: main character, roster units, inventory, fur shop, options. Unknown bytes survive a round trip. |
 | `FinalFantasyTacticsEnums` | Typed helpers for palettes, gender flags, equipment slots and ability slots. |
 | `FinalFantasyTacticsStrings` | Turns raw values into text: item, job and zodiac names, character identities, FFT's own text encoding. |
-| `FinalFantasyTacticsMechanics` | Battle mechanics: raw stats to the numbers shown in game (with or without equipment), level up and down, zodiac compatibility, EXP and JP formulas. |
+| `FinalFantasyTacticsMechanics` | Battle mechanics: raw stats to the numbers shown in game (with or without equipment), level up and down, zodiac compatibility, EXP and JP formulas, Brave and Faith rules. |
 
 XML documentation ships with the package, so IntelliSense works out of the box.
 
 ## Edit a save
 
 <p align="center">
-  <img src="./assets/readme/workflow.svg" width="100%" alt="Edit flow in six steps: MemoryCard.read, FinalFantasyTactics.load, edit fields, FinalFantasyTactics.toSaveFile, MemoryCard.withFileData, MemoryCard.write.">
+  <img src="https://raw.githubusercontent.com/aldirafa/PSXMCL/main/assets/readme/workflow.png" width="100%" alt="Edit flow in six steps: MemoryCard.read, FinalFantasyTactics.load, edit fields, FinalFantasyTactics.toSaveFile, MemoryCard.withFileData, MemoryCard.write.">
 </p>
 
 Nothing is mutated in place. Every edit returns an updated copy, and the original card stays as it was until you write a new file.
@@ -182,7 +182,7 @@ printfn "HP %d  MP %d  Speed %d  PA %d  MA %d  Move %d  Jump %d" s.Hp s.Mp s.Spe
 HP 1112  MP 375  Speed 22  PA 34  MA 30  Move 5  Jump 3
 ```
 
-The same unit without equipment has HP 912, MP 295, Speed 20, PA 32 and MA 25. Both come back as `None` (or `null` in C#) when the unit's job ID is not a class in the guide. The module also covers level up and down projection, the raw-stat ranges of new units, zodiac compatibility, and the EXP and JP formulas; see the [wiki page](https://github.com/aldirafa/PSXMCL/wiki/Battle-Mechanics).
+The same unit without equipment has HP 912, MP 295, Speed 20, PA 32 and MA 25. Both come back as `None` (or `null` in C#) when the unit's job ID is not a class in the guide. The module also covers level up and down projection, the raw-stat ranges of new units, zodiac compatibility, the EXP and JP formulas, and the Brave and Faith rules (starting ranges, permanent change, when a unit leaves the party); see the [wiki page](https://github.com/aldirafa/PSXMCL/wiki/Battle-Mechanics).
 
 > The formulas and the class and equipment tables come from the **FFT Battle Mechanics Guide** by **Aerostar** ([homepage](https://www.m-l.org/~greerga/fftnet/fftmech/)). See [Credits](#credits).
 

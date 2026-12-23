@@ -18,6 +18,7 @@ As everywhere in PSXMCL, nothing is limited or capped. The functions compute wha
 | New units | `GetInitialRawRanges`, `GetRamzaInitialRawRanges`, `IsWithinInitialRawRanges`, `TryGetGender` |
 | Zodiac | `GetZodiacCompatibility`, `ApplyZodiac` |
 | EXP and JP | `CalculateExp`, `CalculateExpOnKill`, `CalculateJp`, `CalculateSharedJp`, `GetJobLevel` |
+| Brave and Faith | `GetInitialBraveFaithRange`, `CalculatePermanentGain`, `IsChicken`, `GetBraveStanding`, `GetFaithStanding` |
 
 In F# the names start with a lower-case letter (`tryGetBaseStats`). Functions that can fail to find something return an option: `None` in F#, `null` in C# and `Nothing` in VB.
 
@@ -221,10 +222,74 @@ Dim boosted = ApplyZodiac(c, 100)   ' 125: Aries and Leo are good together
 | JP shared with the rest of the party: `floor(gained / 4)` | `CalculateSharedJp gainedJp` |
 | Job level (0 to 8) from total JP in a job | `GetJobLevel totalJp` |
 
-Job levels step at 100, 200, 350, 550, 800, 1150, 1550 and 2100 total JP. In the sample save this agrees with `UnitStats.JobLevels` for every job slot except a few in the Dancer slot (index 18), where the stored level is one lower, so treat the stored value as the game's own bookkeeping.
+Job levels step at 100, 200, 350, 550, 800, 1150, 1550 and 2100 total JP. In the sample save this agrees with `UnitStats.JobLevels` for every job slot except the Dancer slot (index 18), where the stored level is sometimes one lower. The sample only bounds the Dancer's own thresholds: level 4 starts above 676 and at or below 709 JP, and level 8 above 2721 and at or below 3000 JP. Until there is more data, treat the stored value as the game's own bookkeeping for Dancers.
 
 The guide's worked kill example uses older modifier values than its own table. PSXMCL follows the table.
 
+## Brave and Faith
+
+Brave and Faith run from 0 to 100 and decide a lot: Brave drives physical skills and reaction rate, Faith drives magic. The guide (section 6.10) also gives rules for how they start, how they change and when a unit walks away from your party.
+
+| Rule | Function |
+| --- | --- |
+| Starting Brave and Faith: 45 to 74 at the start of the game and for random enemies, 40 to 70 for soldier-office recruits and monster eggs | `GetInitialBraveFaithRange origin` |
+| Permanent change after a battle: the in-battle change divided by four, truncated toward zero | `CalculatePermanentGain valueAtStart valueAtEnd` |
+| Chicken: Brave below 10 | `IsChicken brave` |
+| Brave 5 or lower at the end of a battle: the unit leaves; 6 to 15: a warning | `GetBraveStanding brave` |
+| Faith 95 or higher at the end of a battle: the unit leaves; 85 to 94: a warning | `GetFaithStanding faith` |
+
+`GetBraveStanding` and `GetFaithStanding` return `Safe`, `Warning` or `Leaves`. They apply to the in-battle values at the end of a battle, not to the permanent ones. Ramza and guests never leave, so leave them out of the check. `CalculatePermanentGain` returns a change, not a new value: add it to the stored Brave or Faith (`UnitStats.Brave` and `UnitStats.Faith`) yourself. As elsewhere, nothing is clamped or enforced.
+
+The guide's introduction says Faith 94 or greater leaves, while section 6.10 says 95. PSXMCL uses 95.
+
+```fsharp
+open PSXMCL
+open PSXMCL.FinalFantasyTacticsMechanics
+
+let range    = getInitialBraveFaithRange BraveFaithOrigin.SoldierOffice  // 40 to 70
+let gain     = calculatePermanentGain 60 40                              // -5 permanent Brave
+let standing = getFaithStanding 97                                       // Leaves
+printfn "%d to %d, %d, %A" range.Min range.Max gain standing
+```
+
+```text
+40 to 70, -5, Leaves
+```
+
+<details>
+<summary><b>C#</b></summary>
+
+```csharp
+using PSXMCL;
+using static PSXMCL.FinalFantasyTacticsMechanics;
+
+var range = GetInitialBraveFaithRange(BraveFaithOrigin.SoldierOffice);   // 40 to 70
+var gain = CalculatePermanentGain(60, 40);                               // -5 permanent Brave
+var standing = GetFaithStanding(97);                                     // Leaves
+Console.WriteLine($"{range.Min} to {range.Max}, {gain}, {standing}");
+```
+
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+Imports PSXMCL
+Imports PSXMCL.FinalFantasyTacticsMechanics
+
+Dim range = GetInitialBraveFaithRange(BraveFaithOrigin.SoldierOffice)   ' 40 to 70
+Dim gain = CalculatePermanentGain(60, 40)                               ' -5 permanent Brave
+Dim standing = GetFaithStanding(97)                                     ' Leaves
+Console.WriteLine($"{range.Min} to {range.Max}, {gain}, {standing}")
+```
+
+</details>
+
 ## About the sources
 
-PSXMCL's tables were checked against the sample save: the class table gives plausible stats for every unit and the job-level thresholds match the stored levels. Item names in the guide and in `FinalFantasyTacticsStrings` differ for a few IDs (for example `0xEE` and `0xEF`, the Salty Rage and Setiemson perfumes, appear in opposite order). Equipment bonuses are keyed by item ID, so this does not affect the stats. If you find a value that looks wrong, please [open an issue](https://github.com/aldirafa/PSXMCL/issues) and say which guide section you compared against.
+PSXMCL's tables were checked against the sample save: the class table gives plausible stats for every unit and the job-level thresholds match the stored levels, apart from the Dancer slot described above.
+
+The guide lists item `0xEE` as Salty Rage and `0xEF` as Setiemson. The memory table in Aerostar's GameShark Handbook stores them the other way round, and so does `FinalFantasyTacticsStrings`. PSXMCL follows the item IDs: `0xEE` is Setiemson (MA +1) and `0xEF` is Salty Rage. The generator in `tools/generate_bmg_data.py` applies that swap. The guide also calls item `0xD1` Spike Boots, where the game says Spike Shoes; this only affects the name.
+
+If you find a value that looks wrong, please [open an issue](https://github.com/aldirafa/PSXMCL/issues) and say which guide section you compared against.

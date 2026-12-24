@@ -100,7 +100,7 @@ XML documentation ships with the package, so IntelliSense works out of the box.
   <img src="https://raw.githubusercontent.com/aldirafa/PSXMCL/main/assets/readme/workflow.png" width="100%" alt="Edit flow in six steps: MemoryCard.read, FinalFantasyTactics.load, edit fields, FinalFantasyTactics.toSaveFile, MemoryCard.withFileData, MemoryCard.write.">
 </p>
 
-Nothing is mutated in place. Every edit returns an updated copy, and the original card stays as it was until you write a new file.
+Records are immutable and the `With...` helpers never modify their input. Copies are shallow: arrays inside a record (such as `Units` or `PlayerInventory`) are shared and writable, so treat them as read-only and use the helpers to change them. The original card stays as it was until you write a new file.
 
 ```fsharp
 open PSXMCL

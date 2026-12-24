@@ -489,10 +489,10 @@ module FinalFantasyTactics =
     // follow the same read → edit → write flow.
 
     /// <summary>Returns a copy of <paramref name="fft"/> with the main character name bytes replaced.</summary>
-    /// <param name="name">Raw name bytes, e.g. from <see cref="FinalFantasyTacticsStrings.encodeMainCharacterName"/>.</param>
+    /// <param name="name">Raw name bytes, e.g. from <see cref="FinalFantasyTacticsStrings.encodeMainCharacterName"/>. The array is copied.</param>
     /// <param name="fft">The save data to copy.</param>
     [<CompiledName("WithMainCharName")>]
-    let withMainCharName (name: byte[]) (fft: FftSaveData) = { fft with MainCharName = name }
+    let withMainCharName (name: byte[]) (fft: FftSaveData) = { fft with MainCharName = Array.copy name }
 
     /// <summary>Returns a copy of <paramref name="fft"/> with the main character job ID replaced.</summary>
     /// <param name="jobId">New job ID.</param>
@@ -602,8 +602,8 @@ module FinalFantasyTactics =
     // ── Unit edit helpers ─────────────────────────────────────────────────────────
     //
     // Same idea as the save-level helpers above, but for a single roster unit. Combine
-    // them with `withUnit` to put the edited unit back into the save. Arrays are copied,
-    // so the original unit is never modified.
+    // them with `withUnit` to put the edited unit back into the save. Helpers copy
+    // any array they modify; other arrays are shared with the original unit.
 
     /// <summary>Returns a copy of <paramref name="unit"/> with its level replaced.</summary>
     /// <param name="level">New level.</param>

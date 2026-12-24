@@ -20,7 +20,7 @@ dotnet add package PSXMCL
 8. [Change identity, palette and flags](#8-change-identity-palette-and-flags)
 9. [Show the stats the game would display](#9-show-the-stats-the-game-would-display)
 
-> **Using C# or VB?** F# records cannot be copied with `with` from those languages. Use the `With...` helpers on `FinalFantasyTactics`; each returns an updated copy and never mutates the original. A tuple property such as `SaveDate` is read as `Item1` / `Item2`.
+> **Using C# or VB?** F# records cannot be copied with `with` from those languages. Use the `With...` helpers on `FinalFantasyTactics`; each returns an updated copy and never modifies the original. Copies are shallow: arrays inside a record (such as `Units`) are shared with the original, so do not assign into them (`fft.Units[0] = ...`); use the helpers instead. A tuple property such as `SaveDate` is read as `Item1` / `Item2`.
 
 Short recipes live in the [wiki cookbook](https://github.com/aldirafa/PSXMCL/wiki/Cookbook).
 
@@ -193,7 +193,7 @@ MemoryCard.write "save_modified.mcd" updatedMemoryCard
 
 ### Visual Basic .NET
 
-VB.NET and C# cannot use `with` on F# records, so use the `With...` helpers; each returns an updated copy.
+VB.NET and C# cannot use `with` on F# records, so use the `With...` helpers; each returns an updated copy. Copies are shallow, so do not assign into arrays such as `fft.Units` (see the note at the top).
 
 ```vb
 Imports PSXMCL

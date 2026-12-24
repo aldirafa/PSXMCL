@@ -74,6 +74,17 @@ let ``load then toSaveFile reproduces the original save byte for byte`` () =
     Assert.Equal<byte[]>(mc.RawData, MemoryCard.writeToBytes card)
 
 [<Fact>]
+let ``withMainCharName copies the array it is given`` () =
+    let fft = FinalFantasyTactics.load (loadCard ()).Files.[0]
+    let name = FinalFantasyTacticsStrings.encodeMainCharacterName "John"
+    let edited = FinalFantasyTactics.withMainCharName name fft
+    let before = Array.copy edited.MainCharName
+    name.[0] <- 0x00uy // changing the caller's array afterwards must not reach the result
+    Assert.Equal<byte[]>(before, edited.MainCharName)
+    Assert.NotSame(name, edited.MainCharName)
+    Assert.Throws<ArgumentNullException>(fun () -> FinalFantasyTactics.withMainCharName null fft |> ignore) |> ignore
+
+[<Fact>]
 let ``edits survive a full write and re-read`` () =
     let mc = loadCard ()
     let fft = FinalFantasyTactics.load mc.Files.[0]

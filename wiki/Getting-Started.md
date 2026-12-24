@@ -56,7 +56,7 @@ Console.WriteLine(FinalFantasyTacticsStrings.GetMainCharacterName(fft.MainCharNa
 
 ## Edit and write back
 
-Every edit returns a new value. Nothing is changed in place.
+Records are immutable and the `With...` helpers never modify their input. Copies are shallow: arrays inside a record (such as `Units` or `PlayerInventory`) are shared and writable, so treat them as read-only and use the helpers to change them.
 
 ```fsharp
 let edited = fft |> FinalFantasyTactics.withMainCharLevel 99uy

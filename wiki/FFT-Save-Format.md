@@ -15,17 +15,24 @@ The layout follows the community documentation on the [FFHacktics wiki](https://
 | 0x0013 | 1 | `MainCharLevel` | |
 | 0x0014 | 2 | `SaveDate` | Month, day |
 | 0x0016 | 1 | `MapPosition` | |
+| 0x0018 | 8 | (written by `toSaveFile`) | Parity bits, see below |
 | 0x0020 | 4 | `GameTime` | Little endian. Play time in seconds: 212740 is 59:05:40. `getGameTimeClockText` formats it as `HH:MM:SS` |
 | 0x0384 | 20 × 224 | `Units` | Roster, 0xE0 bytes each |
 | 0x1504 | 256 | `PlayerInventory` | One byte per item ID, value is the quantity |
 | 0x1604 | 256 | `FurShopInventory` | Same layout |
 | 0x1834 | 4 | `WarFunds` | Little endian, in gil, at most 99 999 999 |
-| 0x183C | 4 | (not modelled) | Month, a second copy of `SaveDate` (0x0014) |
-| 0x1840 | 4 | (not modelled) | Day, a second copy of `SaveDate` (0x0015) |
-| 0x1848 | 4 | (not modelled) | World map location, a second copy of `MapPosition` (0x0016) |
+| 0x183C | 4 | `SaveDate` | Month, the copy the game loads |
+| 0x1840 | 4 | `SaveDate` | Day, the copy the game loads |
+| 0x1848 | 4 | `MapPosition` | World map location, the copy the game loads |
 | 0x1B84 | 4 | `PlayerOptions` | |
 
-`WarFunds` matches the amount shown in the game for the sample saves (2 995 499 and 1 283 940) and an edited amount loads in the game. The three second copies after it (month, day, location) match the header values in every save checked. `withSaveDate` and `withMapPosition` change only the header copy and leave these copies as they were; which copy the game uses is not known.
+`WarFunds` matches the amount shown in the game for the sample saves (2 995 499 and 1 283 940) and an edited amount loads in the game. The month, day and location are stored twice. The game's load routine reads only the copies after `WarFunds`; the ones in the header are for the list of saves. When one of them is edited, `toSaveFile` writes both.
+
+### Parity bits
+
+The 8 bytes at 0x0018 hold one bit for each of the 64 frames (128 bytes each) in the memory-card block, title and icon included. The first frame is the highest bit of the first byte. A bit is 1 when the frame has an odd number of 1 bits. If one does not match, the game says "Unable to load. Data may be damaged."
+
+The original game checks frames 3 to 59, *The Lion War of the Lions* frames 3 to 63. Neither checks frames 0 to 2, which include the header. `toSaveFile` updates the bits of the frames that were edited.
 
 `RawData` keeps a full copy of the save, and `toSaveFile` writes edits on top of that copy. Bytes PSXMCL does not model are therefore written back exactly as they were read.
 

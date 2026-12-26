@@ -564,3 +564,38 @@ let ``brave and faith limits decide who stays in the party`` () =
     Assert.Equal(M.PartyStanding.Warning, M.getFaithStanding 85)
     Assert.Equal(M.PartyStanding.Warning, M.getFaithStanding 94)
     Assert.Equal(M.PartyStanding.Leaves, M.getFaithStanding 95)
+
+[<Fact>]
+let ``game time is shown as hours, minutes and seconds`` () =
+    let clock = FinalFantasyTacticsStrings.getGameTimeClockText
+    Assert.Equal("00:00:00", clock 0u)
+    Assert.Equal("00:01:01", clock 61u)
+    Assert.Equal("99:59:59", clock 359999u)
+    Assert.Equal("100:00:00", clock 360000u) // hours are not wrapped
+    Assert.Equal("1193046:28:15", clock UInt32.MaxValue)
+    // the two saves on the sample card show 59:05:40 and 39:31:01 in their titles
+    let sampleTimes = [ 0; 1 ] |> List.map (fun i -> clock (FinalFantasyTactics.load (loadCard ()).Files.[i]).GameTime)
+    Assert.Equal<string list>([ "59:05:40"; "39:31:01" ], sampleTimes)
+    Assert.Equal("212740", FinalFantasyTacticsStrings.getGameTimeText 212740u) // the raw text stays as it was
+
+[<Fact>]
+let ``skillset and ability names come from the handbook`` () =
+    let skillset = FinalFantasyTacticsStrings.getSkillsetName
+    let ability = FinalFantasyTacticsStrings.getAbilityName
+    Assert.Equal("Basic Skill", skillset 0x05uy)
+    Assert.Equal("Dance", skillset 0x17uy)
+    Assert.Equal("Holy Sword", skillset 0x21uy)
+    Assert.Equal("Unknown skillset 0x4D", skillset 0x4Duy) // not in the source
+    Assert.Equal("A Save", ability 0x1A6us)
+    Assert.Equal("Reflect", ability 0x1B8us) // the handbook's note in brackets is dropped
+    Assert.Equal("Move-Find Item", ability 0x1FDus)
+    Assert.Equal("Unknown ability 0x1E4", ability 0x1E4us)
+    Assert.Equal("Unknown ability 0x1FE", ability 0x1FEus)
+    // every reaction, support and movement ability in the sample saves has a name
+    for i in [ 0; 1 ] do
+        for u in (FinalFantasyTactics.load (loadCard ()).Files.[i]).Units do
+            if u.Level > 0uy && u.JobId < 0x5Auy then
+                for id in [ u.ReactionAbility; u.SupportAbility; u.MovementAbility ] do
+                    if id <> 0us && id <> 0x1E4us then
+                        Assert.DoesNotContain("Unknown", ability id)
+

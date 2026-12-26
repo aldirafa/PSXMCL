@@ -89,7 +89,7 @@ Next
 | `MemoryCard` | Reads and writes 128 KB card images: directory, title frame, icon frames and each file's data. Tested with `.mcd` files. |
 | `FinalFantasyTactics` | Parses an FFT save block into typed records: main character, roster units, inventory, fur shop, options. Unknown bytes survive a round trip. |
 | `FinalFantasyTacticsEnums` | Typed helpers for palettes, gender flags, equipment slots and ability slots. |
-| `FinalFantasyTacticsStrings` | Turns raw values into text: item, job and zodiac names, character identities, FFT's own text encoding. |
+| `FinalFantasyTacticsStrings` | Turns raw values into text: item, job, zodiac, skillset and reaction/support/movement ability names, character identities, play time as `HH:MM:SS`, FFT's own text encoding. |
 | `FinalFantasyTacticsMechanics` | Battle mechanics: raw stats to the numbers shown in game (with or without equipment), level up and down, zodiac compatibility, EXP and JP formulas, Brave and Faith rules. |
 
 XML documentation ships with the package, so IntelliSense works out of the box.
@@ -205,7 +205,7 @@ The same unit without equipment has HP 912, MP 295, Speed 20, PA 32 and MA 25. B
 
 PSXMCL stands on community research. Thank you to:
 
-- **Aerostar**, for the [FFT Battle Mechanics Guide](https://www.m-l.org/~greerga/fftnet/fftmech/): the stat, level-up, zodiac, EXP and JP formulas and the class and equipment tables behind `FinalFantasyTacticsMechanics`. Aerostar's GameShark Handbook also gave the character and sprite IDs.
+- **Aerostar**, for the [FFT Battle Mechanics Guide](https://www.m-l.org/~greerga/fftnet/fftmech/): the stat, level-up, zodiac, EXP and JP formulas and the class and equipment tables behind `FinalFantasyTacticsMechanics`. Aerostar's GameShark Handbook also gave the character and sprite IDs and the skillset and reaction/support/movement ability names.
 - The [FFHacktics wiki](https://ffhacktics.com/wiki/Memory_Card_Format) and its contributors, for the memory-card and save-data layout.
 
 ## Support

@@ -66,6 +66,13 @@ module FinalFantasyTactics =
     let private OffFurShopInventory = 0x1604 // 0x1704; 256 bytes
 
     [<Literal>]
+    let private OffWarFunds = 0x1834 // 0x1934; 4 bytes LE
+
+    /// <summary>The most war funds (gil) the game allows.</summary>
+    [<Literal>]
+    let MaxWarFunds = 99999999u
+
+    [<Literal>]
     let private OffPlayerOptions = 0x1B84 // 0x1C84; 4 bytes
 
     [<Literal>]
@@ -219,6 +226,8 @@ module FinalFantasyTactics =
             MapPosition: byte
             /// <summary>Game time (4 bytes LE at save-data offset 0x0020).</summary>
             GameTime: uint32
+            /// <summary>War funds in gil (4 bytes LE at save-data offset 0x1834).</summary>
+            WarFunds: uint32
             /// <summary>Up to 20 roster unit records.</summary>
             Units: UnitStats[]
             /// <summary>
@@ -434,6 +443,7 @@ module FinalFantasyTactics =
           SaveDate = (d.[OffDate], d.[OffDate + 1])
           MapPosition = d.[OffMapPosition]
           GameTime = readU32LE d OffGameTime
+          WarFunds = readU32LE d OffWarFunds
           Units = Array.init UnitCount (fun i -> parseUnit d (OffWorldStats + i * UnitSize))
           PlayerInventory = d.[OffPlayerInventory .. OffPlayerInventory + InventorySize - 1]
           FurShopInventory = d.[OffFurShopInventory .. OffFurShopInventory + InventorySize - 1]
@@ -470,6 +480,7 @@ module FinalFantasyTactics =
         buf.[OffMapPosition] <- fft.MapPosition
 
         writeU32LE buf OffGameTime fft.GameTime
+        writeU32LE buf OffWarFunds fft.WarFunds
 
         for i in 0 .. UnitCount - 1 do
             if i < fft.Units.Length then
@@ -518,6 +529,17 @@ module FinalFantasyTactics =
     /// <param name="fft">The save data to copy.</param>
     [<CompiledName("WithGameTime")>]
     let withGameTime (gameTime: uint32) (fft: FftSaveData) = { fft with GameTime = gameTime }
+
+    /// <summary>Returns a copy of <paramref name="fft"/> with the war funds (gil) replaced.</summary>
+    /// <param name="warFunds">Amount in gil, at most <see cref="MaxWarFunds"/>.</param>
+    /// <param name="fft">The save data to copy.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException">Thrown when <paramref name="warFunds"/> is above <see cref="MaxWarFunds"/>.</exception>
+    [<CompiledName("WithWarFunds")>]
+    let withWarFunds (warFunds: uint32) (fft: FftSaveData) =
+        if warFunds > MaxWarFunds then
+            raise (ArgumentOutOfRangeException("warFunds", warFunds, "War funds cannot be above 99999999."))
+
+        { fft with WarFunds = warFunds }
 
     /// <summary>
     /// Returns a copy of <paramref name="fft"/> in which the roster unit at

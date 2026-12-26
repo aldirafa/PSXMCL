@@ -15,7 +15,7 @@ The layout follows the community documentation on the [FFHacktics wiki](https://
 | 0x0013 | 1 | `MainCharLevel` | |
 | 0x0014 | 2 | `SaveDate` | Month, day |
 | 0x0016 | 1 | `MapPosition` | |
-| 0x0020 | 4 | `GameTime` | Little endian |
+| 0x0020 | 4 | `GameTime` | Little endian. Play time in seconds: 212740 is 59:05:40. `getGameTimeClockText` formats it as `HH:MM:SS` |
 | 0x0384 | 20 × 224 | `Units` | Roster, 0xE0 bytes each |
 | 0x1504 | 256 | `PlayerInventory` | One byte per item ID, value is the quantity |
 | 0x1604 | 256 | `FurShopInventory` | Same layout |
@@ -36,8 +36,8 @@ Each unit is 224 bytes (`FinalFantasyTactics.UnitSize`). Offsets are inside the 
 | 0x04 | 1 | `GenderFlags` | See [flags](#gender-flags) |
 | 0x05 | 1 | `Birthday` (low 8 bits) | 9-bit day of year, bit 8 is in byte 0x06 |
 | 0x06 | 1 | `Zodiac`, `Birthday` bit 8 | Zodiac in the upper nibble, birthday bit 8 in bit 0 |
-| 0x07 | 1 | `SecondarySkillset` | |
-| 0x08 | 2 | `ReactionAbility` | Little endian |
+| 0x07 | 1 | `SecondarySkillset` | `getSkillsetName` gives the name; a few IDs (for example 0x4D and 0x4E, used by Ramza) are not in the source and read as `Unknown skillset` |
+| 0x08 | 2 | `ReactionAbility` | Little endian. `getAbilityName` names IDs 0x1A6 to 0x1FD (reaction, support and movement abilities) |
 | 0x0A | 2 | `SupportAbility` | Little endian |
 | 0x0C | 2 | `MovementAbility` | Little endian |
 | 0x0E | 1 | `Head` | Equipment item ID |

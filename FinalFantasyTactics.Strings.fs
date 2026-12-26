@@ -667,6 +667,207 @@ module FinalFantasyTacticsStrings =
                 (0x49uy, "Altima (Second Incarnation)")
             ]
 
+    // Skillset (command set) names: Aerostar's GameShark Handbook, part 7 (command set table).
+    // https://www.m-l.org/~greerga/fftnet/fftmech/ . Several IDs share a name (one per story character).
+    let private skillsetNames : Map<byte, string> =
+        Map.ofList
+            [ (0x00uy, "[none]")
+              (0x01uy, "Attack")
+              (0x02uy, "Defend")
+              (0x03uy, "Equip Change")
+              (0x04uy, "[blank]")
+              (0x05uy, "Basic Skill")
+              (0x06uy, "Item")
+              (0x07uy, "Battle Skill")
+              (0x08uy, "Charge")
+              (0x09uy, "Punch Art")
+              (0x0Auy, "White Magic")
+              (0x0Buy, "Black Magic")
+              (0x0Cuy, "Time Magic")
+              (0x0Duy, "Summon Magic")
+              (0x0Euy, "Steal")
+              (0x0Fuy, "Talk Skill")
+              (0x10uy, "Yin Yang Magic")
+              (0x11uy, "Elemental")
+              (0x12uy, "Jump")
+              (0x13uy, "Draw Out")
+              (0x14uy, "Throw")
+              (0x15uy, "Math Skill")
+              (0x16uy, "Sing")
+              (0x17uy, "Dance")
+              (0x19uy, "Guts")
+              (0x1Auy, "Guts")
+              (0x1Buy, "Guts")
+              (0x1Cuy, "Guts")
+              (0x1Duy, "Holy Sword")
+              (0x1Euy, "Mighty Sword")
+              (0x1Fuy, "Basic Skill")
+              (0x20uy, "Dark Sword")
+              (0x21uy, "Holy Sword")
+              (0x22uy, "Holy Sword")
+              (0x23uy, "Magic")
+              (0x24uy, "Holy Magic")
+              (0x25uy, "Snipe")
+              (0x26uy, "Snipe")
+              (0x27uy, "Dark Sword")
+              (0x28uy, "Holy Sword")
+              (0x29uy, "Limit")
+              (0x2Auy, "White-aid")
+              (0x2Buy, "Dragon")
+              (0x2Cuy, "Breath")
+              (0x2Duy, "Truth")
+              (0x2Euy, "Un-Truth")
+              (0x2Fuy, "Starry Heaven")
+              (0x30uy, "Holy Sword")
+              (0x31uy, "Holy Magic")
+              (0x32uy, "Truth")
+              (0x33uy, "Battle Skill")
+              (0x34uy, "Jump")
+              (0x35uy, "Punch Skill")
+              (0x36uy, "Use Hand")
+              (0x37uy, "Use Hand")
+              (0x38uy, "Throw")
+              (0x39uy, "Throw")
+              (0x3Auy, "Holy Sword")
+              (0x3Buy, "Sword Spirit")
+              (0x3Cuy, "Mighty Sword")
+              (0x3Duy, "All Magic")
+              (0x3Euy, "Sword Spirit")
+              (0x3Fuy, "Blood Suck")
+              (0x40uy, "Mighty Sword")
+              (0x41uy, "All Magic")
+              (0x42uy, "Mighty Sword")
+              (0x43uy, "Mighty Sword")
+              (0x44uy, "Snipe")
+              (0x45uy, "Magic Sword")
+              (0x46uy, "Sword Skill")
+              (0x47uy, "All Magic")
+              (0x48uy, "All Magic")
+              (0x49uy, "Phantom")
+              (0x4Auy, "All Swordskill")
+              (0x4Buy, "Destroy Sword")
+              (0x4Cuy, "Holy Magic")
+              (0x67uy, "Fear")
+              (0x68uy, "Warlock Summon")
+              (0x6Buy, "Fear")
+              (0x6Cuy, "Ja Magic")
+              (0x6Fuy, "Fear")
+              (0x70uy, "Dimension Magic")
+              (0x73uy, "Fear")
+              (0x74uy, "Impure")
+              (0x77uy, "Fear")
+              (0x78uy, "All Magic")
+              (0x7Buy, "Ultimate Magic")
+              (0x7Cuy, "Chaos")
+              (0x7Duy, "Complete Magic")
+              (0x7Euy, "Saturation")
+              (0x9Buy, "Sword Skill")
+              (0x9Cuy, "Charge")
+              (0x9Duy, "Black Magic")
+              (0x9Euy, "Time Magic")
+              (0x9Fuy, "Yin-Yang Magic")
+              (0xA0uy, "Summon Magic")
+              (0xA1uy, "Item")
+              (0xA2uy, "White Magic")
+              (0xA3uy, "Black Magic")
+              (0xA4uy, "Yin-Yang Magic")
+              (0xAAuy, "Byblos")
+              (0xABuy, "Work")
+              (0xACuy, "Bio")
+              (0xADuy, "Dark Cloud")
+              (0xAEuy, "Dark Magic")
+              (0xAFuy, "Night Magic") ]
+
+    // Reaction, support and movement ability names (IDs 0x1A6 to 0x1FD): the same handbook, part 1 code tables.
+    let private abilityNames : Map<uint16, string> =
+        Map.ofList
+            [ (0x1A6us, "A Save")
+              (0x1A7us, "MA Save")
+              (0x1A8us, "Speed Save")
+              (0x1A9us, "Sunken State")
+              (0x1AAus, "Caution")
+              (0x1ABus, "Dragon Spirit")
+              (0x1ACus, "Regenerator")
+              (0x1ADus, "Brave Up")
+              (0x1AEus, "Face Up")
+              (0x1AFus, "MP Restore")
+              (0x1B0us, "HP Restore")
+              (0x1B1us, "Critical Quick")
+              (0x1B2us, "Meatbone Slash")
+              (0x1B3us, "Counter Magic")
+              (0x1B4us, "Counter Tackle")
+              (0x1B5us, "Counter Flood")
+              (0x1B6us, "Absorb Used MP")
+              (0x1B7us, "Gilgame Heart")
+              (0x1B8us, "Reflect")
+              (0x1B9us, "Auto Potion")
+              (0x1BAus, "Counter")
+              (0x1BBus, "(nothing)")
+              (0x1BCus, "Distribute")
+              (0x1BDus, "MP Switch")
+              (0x1BEus, "Damage Split")
+              (0x1BFus, "Weapon Guard")
+              (0x1C0us, "Finger Guard")
+              (0x1C1us, "Abandon")
+              (0x1C2us, "Catch")
+              (0x1C3us, "Blade Grasp")
+              (0x1C4us, "Arrow Guard")
+              (0x1C5us, "Hamedo")
+              (0x1C6us, "Equip Armor")
+              (0x1C7us, "Equip Shield")
+              (0x1C8us, "Equip Sword")
+              (0x1C9us, "Equip Katana")
+              (0x1CAus, "Equip Crossbow")
+              (0x1CBus, "Equip Spear")
+              (0x1CCus, "Equip Axe")
+              (0x1CDus, "Equip Gun")
+              (0x1CEus, "Half of MP")
+              (0x1CFus, "Gained JP-UP")
+              (0x1D0us, "Gained EXP-UP")
+              (0x1D1us, "Attack UP")
+              (0x1D2us, "Defense UP")
+              (0x1D3us, "Magic Att. UP")
+              (0x1D4us, "Magic Def. UP")
+              (0x1D5us, "Concentrate")
+              (0x1D6us, "Train")
+              (0x1D7us, "Secret Hunt")
+              (0x1D8us, "Martial Arts")
+              (0x1D9us, "Monster Talk")
+              (0x1DAus, "Throw Item")
+              (0x1DBus, "Maintenance")
+              (0x1DCus, "Two Hands")
+              (0x1DDus, "Two Swords")
+              (0x1DEus, "Monster Skill")
+              (0x1DFus, "Defend")
+              (0x1E0us, "Equip Change")
+              (0x1E1us, "(nothing)")
+              (0x1E2us, "Short Charge")
+              (0x1E3us, "Non-charge")
+              (0x1E6us, "Move +1")
+              (0x1E7us, "Move +2")
+              (0x1E8us, "Move +3")
+              (0x1E9us, "Jump +1")
+              (0x1EAus, "Jump +2")
+              (0x1EBus, "Jump +3")
+              (0x1ECus, "Ignore Height")
+              (0x1EDus, "Move-HP Up")
+              (0x1EEus, "Move-MP Up")
+              (0x1EFus, "Move-Get Exp")
+              (0x1F0us, "Move-Get Jp")
+              (0x1F1us, "Cannot enter water")
+              (0x1F2us, "Teleport")
+              (0x1F3us, "Teleport 2")
+              (0x1F4us, "Any Weather")
+              (0x1F5us, "Any Ground")
+              (0x1F6us, "Move in Water")
+              (0x1F7us, "Walk on Water")
+              (0x1F8us, "Move on Lava")
+              (0x1F9us, "Move Underwater")
+              (0x1FAus, "Float")
+              (0x1FBus, "Fly")
+              (0x1FCus, "Silent Walk")
+              (0x1FDus, "Move-Find Item") ]
+
     // ----- Public formatting functions -----
 
     /// <summary>Gets the display name for an FFT item ID.</summary>
@@ -682,6 +883,37 @@ module FinalFantasyTacticsStrings =
     [<CompiledName("GetJobName")>]
     let getJobName (jobId: byte) =
         lookup jobNames (sprintf "Unknown job 0x%02X" jobId) jobId
+
+    /// <summary>Gets the display name for a skillset (command set) ID, such as the secondary skillset of a unit.</summary>
+    /// <param name="skillsetId">Skillset ID from save data (for example <c>UnitStats.SecondarySkillset</c>).</param>
+    /// <returns>
+    /// The skillset name, or an unknown-skillset placeholder if the ID is not in the table. Several IDs share a name,
+    /// because story characters each have their own copy of a skillset. The source has no entry for IDs such as 0x4D
+    /// (a Ramza skillset in the saves), which use the placeholder.
+    /// </returns>
+    /// <remarks>
+    /// Names come from Aerostar's GameShark Handbook (<see href="https://www.m-l.org/~greerga/fftnet/fftmech/"/>).
+    /// </remarks>
+    [<CompiledName("GetSkillsetName")>]
+    let getSkillsetName (skillsetId: byte) =
+        match Map.tryFind skillsetId skillsetNames with
+        | Some name -> name
+        | None -> sprintf "Unknown skillset 0x%02X" skillsetId
+
+    /// <summary>Gets the display name for a reaction, support or movement ability ID.</summary>
+    /// <param name="abilityId">Ability ID from a unit's reaction, support or movement slot.</param>
+    /// <returns>
+    /// The ability name, or an unknown-ability placeholder. Only the IDs 0x1A6 to 0x1FD (reaction, support and
+    /// movement abilities) are named; action abilities such as spells are not in the table.
+    /// </returns>
+    /// <remarks>
+    /// Names come from Aerostar's GameShark Handbook (<see href="https://www.m-l.org/~greerga/fftnet/fftmech/"/>).
+    /// </remarks>
+    [<CompiledName("GetAbilityName")>]
+    let getAbilityName (abilityId: uint16) =
+        match Map.tryFind abilityId abilityNames with
+        | Some name -> name
+        | None -> sprintf "Unknown ability 0x%03X" abilityId
 
     /// <summary>Converts a parsed zodiac value into a user-facing string.</summary>
     /// <param name="zodiac">Parsed zodiac sign from <see cref="FinalFantasyTactics.ZodiacSign"/>.</param>
@@ -739,6 +971,17 @@ module FinalFantasyTacticsStrings =
     /// <returns>The game time rendered as an unsigned decimal string.</returns>
     [<CompiledName("GetGameTimeText")>]
     let getGameTimeText (gameTime: uint32) = sprintf "%u" gameTime
+
+    /// <summary>Formats the game-time counter, which is play time in seconds, as hours, minutes and seconds.</summary>
+    /// <param name="gameTime">Game time value from save data.</param>
+    /// <returns>
+    /// <c>HH:MM:SS</c>. The hours are not wrapped, so a counter past 99 hours shows three or more digits
+    /// (for example 212740 gives <c>59:05:40</c>).
+    /// </returns>
+    [<CompiledName("GetGameTimeClockText")>]
+    let getGameTimeClockText (gameTime: uint32) =
+        let total = uint64 gameTime
+        sprintf "%02u:%02u:%02u" (total / 3600UL) ((total % 3600UL) / 60UL) (total % 60UL)
 
     /// <summary>Decodes the main-character name bytes (FFT text encoding) into a display string.</summary>
     /// <param name="nameBytes">Raw name bytes from <see cref="FinalFantasyTactics.FftSaveData.MainCharName"/>.</param>

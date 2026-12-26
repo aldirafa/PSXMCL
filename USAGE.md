@@ -271,6 +271,13 @@ let jobName = FinalFantasyTacticsStrings.getJobName 0x35uy
 let zodiacName = FinalFantasyTacticsStrings.getZodiacName FinalFantasyTactics.ZodiacSign.Scorpio
 
 printfn "%s / %s / %s" itemName jobName zodiacName
+
+// Skillsets, reaction/support/movement abilities and play time
+let skillsetName = FinalFantasyTacticsStrings.getSkillsetName 0x05uy   // Basic Skill
+let abilityName = FinalFantasyTacticsStrings.getAbilityName 0x1B8us    // Reflect
+let playTime = FinalFantasyTacticsStrings.getGameTimeClockText 212740u // 59:05:40
+
+printfn "%s / %s / %s" skillsetName abilityName playTime
 ```
 
 ### Visual Basic .NET
@@ -283,6 +290,13 @@ Dim jobName As String = FinalFantasyTacticsStrings.GetJobName(&H35)
 Dim zodiacName As String = FinalFantasyTacticsStrings.GetZodiacName(FinalFantasyTactics.ZodiacSign.Scorpio)
 
 Console.WriteLine($"{itemName} / {jobName} / {zodiacName}")
+
+' Skillsets, reaction/support/movement abilities and play time
+Dim skillsetName As String = FinalFantasyTacticsStrings.GetSkillsetName(&H5)    ' Basic Skill
+Dim abilityName As String = FinalFantasyTacticsStrings.GetAbilityName(&H1B8)    ' Reflect
+Dim playTime As String = FinalFantasyTacticsStrings.GetGameTimeClockText(212740) ' 59:05:40
+
+Console.WriteLine($"{skillsetName} / {abilityName} / {playTime}")
 ```
 
 ### C#
@@ -295,7 +309,16 @@ string jobName = FinalFantasyTacticsStrings.GetJobName(0x35);
 string zodiacName = FinalFantasyTacticsStrings.GetZodiacName(FinalFantasyTactics.ZodiacSign.Scorpio);
 
 Console.WriteLine($"{itemName} / {jobName} / {zodiacName}");
+
+// Skillsets, reaction/support/movement abilities and play time
+string skillsetName = FinalFantasyTacticsStrings.GetSkillsetName(0x05);     // Basic Skill
+string abilityName = FinalFantasyTacticsStrings.GetAbilityName(0x1B8);      // Reflect
+string playTime = FinalFantasyTacticsStrings.GetGameTimeClockText(212740);  // 59:05:40
+
+Console.WriteLine($"{skillsetName} / {abilityName} / {playTime}");
 ```
+
+Skillset and ability names come from Aerostar's GameShark Handbook ([homepage](https://www.m-l.org/~greerga/fftnet/fftmech/)). Only reaction, support and movement abilities (IDs 0x1A6 to 0x1FD) are named; a few skillset IDs such as 0x4D are missing from the source and come back as `Unknown skillset 0x4D`.
 
 ## 7. Edit a single unit
 

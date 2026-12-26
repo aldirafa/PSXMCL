@@ -599,3 +599,31 @@ let ``skillset and ability names come from the handbook`` () =
                     if id <> 0us && id <> 0x1E4us then
                         Assert.DoesNotContain("Unknown", ability id)
 
+
+// ── War funds ─────────────────────────────────────────────────────────────────
+
+[<Fact>]
+let ``war funds are read from the sample saves`` () =
+    let funds = (loadCard ()).Files |> Seq.map (fun f -> (FinalFantasyTactics.load f).WarFunds) |> List.ofSeq
+    Assert.Equal<uint32 list>([ 2995499u; 1283940u ], funds)
+
+[<Fact>]
+let ``editing war funds changes only those 4 bytes`` () =
+    let file = (loadCard ()).Files.[0]
+    let fft = FinalFantasyTactics.load file
+
+    let edited =
+        FinalFantasyTactics.toSaveFile (FinalFantasyTactics.withWarFunds FinalFantasyTactics.MaxWarFunds fft) file
+
+    Assert.Equal(99999999u, (FinalFantasyTactics.load edited).WarFunds)
+    let changed = [ for i in 0 .. file.Data.Length - 1 do if file.Data.[i] <> edited.Data.[i] then i ]
+    Assert.NotEmpty changed
+    Assert.All(changed, (fun i -> Assert.InRange(i, 0x1834, 0x1837)))
+
+[<Fact>]
+let ``war funds above the maximum are rejected`` () =
+    let fft = FinalFantasyTactics.load (loadCard ()).Files.[0]
+
+    Assert.Throws<ArgumentOutOfRangeException>(fun () ->
+        FinalFantasyTactics.withWarFunds 100000000u fft |> ignore)
+    |> ignore

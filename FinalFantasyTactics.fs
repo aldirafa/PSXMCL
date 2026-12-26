@@ -72,6 +72,21 @@ module FinalFantasyTactics =
     [<Literal>]
     let MaxWarFunds = 99999999u
 
+    // The game loads the date and the location from these copies; the ones in the header
+    // are only shown in the list of saves.
+    [<Literal>]
+    let private OffLoadedMonth = 0x183C // 0x193C; 4 bytes LE
+
+    [<Literal>]
+    let private OffLoadedDay = 0x1840 // 0x1940; 4 bytes LE
+
+    [<Literal>]
+    let private OffLoadedMapPosition = 0x1848 // 0x1948; 4 bytes LE
+
+    /// One parity bit per 128-byte frame of the whole block, first frame in the highest bit.
+    [<Literal>]
+    let private OffFrameParity = 0x0018 // 0x0118; 8 bytes
+
     [<Literal>]
     let private OffPlayerOptions = 0x1B84 // 0x1C84; 4 bytes
 
@@ -411,6 +426,22 @@ module FinalFantasyTactics =
 
     // ── Public API ────────────────────────────────────────────────────────────────
 
+    /// Updates the parity bit of every frame that differs from <paramref name="original"/>.
+    /// The game refuses to load a save when a bit is wrong. It does not check frames 0 to 2
+    /// (title, icon and the header that holds the bits), so those are left alone.
+    let private updateFrameParity (original: byte[]) (buf: byte[]) =
+        let size = MemoryCard.FrameSize
+
+        for frame in 3 .. buf.Length / size + 1 do
+            let start = (frame - 2) * size // SaveFile.Data begins at frame 2
+            let bytes = Array.sub buf start size
+
+            if bytes <> Array.sub original start size then
+                let ones = bytes |> Array.sumBy (fun b -> Numerics.BitOperations.PopCount(uint32 b))
+                let at = OffFrameParity + frame / 8
+                let mask = 0x80uy >>> (frame % 8)
+                buf.[at] <- if ones % 2 = 1 then buf.[at] ||| mask else buf.[at] &&& ~~~mask
+
     /// <summary>
     /// Loads FFT save data from a <see cref="MemoryCard.SaveFile"/>.
     /// </summary>
@@ -479,6 +510,15 @@ module FinalFantasyTactics =
         buf.[OffDate + 1] <- day
         buf.[OffMapPosition] <- fft.MapPosition
 
+        if month <> fft.RawData.[OffDate] then
+            writeU32LE buf OffLoadedMonth (uint32 month)
+
+        if day <> fft.RawData.[OffDate + 1] then
+            writeU32LE buf OffLoadedDay (uint32 day)
+
+        if fft.MapPosition <> fft.RawData.[OffMapPosition] then
+            writeU32LE buf OffLoadedMapPosition (uint32 fft.MapPosition)
+
         writeU32LE buf OffGameTime fft.GameTime
         writeU32LE buf OffWarFunds fft.WarFunds
 
@@ -490,6 +530,7 @@ module FinalFantasyTactics =
         Array.blit fft.PlayerInventory 0 buf OffPlayerInventory (min fft.PlayerInventory.Length InventorySize)
         Array.blit fft.FurShopInventory 0 buf OffFurShopInventory (min fft.FurShopInventory.Length InventorySize)
         Array.blit fft.PlayerOptions 0 buf OffPlayerOptions (min fft.PlayerOptions.Length PlayerOptionsSize)
+        updateFrameParity fft.RawData buf
 
         { saveFile with Data = buf }
 

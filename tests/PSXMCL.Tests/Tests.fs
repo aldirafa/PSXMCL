@@ -627,3 +627,58 @@ let ``war funds above the maximum are rejected`` () =
     Assert.Throws<ArgumentOutOfRangeException>(fun () ->
         FinalFantasyTactics.withWarFunds 100000000u fft |> ignore)
     |> ignore
+
+// ── What the game needs to load an edited save ────────────────────────────────
+
+/// The game's own check: frames of the whole block (from 3 on) whose parity bit is wrong.
+let private framesTheGameRejects (file: MemoryCard.SaveFile) =
+    [ for frame in 3..63 do
+          let bytes = Array.sub file.Data ((frame - 2) * 128) 128
+          let ones = bytes |> Array.sumBy (fun b -> Convert.ToString(int b, 2).Replace("0", "").Length)
+          let stored = int (file.Data.[0x18 + frame / 8] >>> (7 - frame % 8)) &&& 1
+
+          if ones % 2 <> stored then
+              frame ]
+
+[<Fact>]
+let ``saves written by the game pass its parity check`` () =
+    for file in (loadCard ()).Files do
+        Assert.Empty(framesTheGameRejects file)
+
+[<Fact>]
+let ``edited saves pass the parity check of the game`` () =
+    let file = (loadCard ()).Files.[0]
+
+    for brave in 0uy .. 100uy do
+        let fft = FinalFantasyTactics.load file
+        let unit = FinalFantasyTactics.withUnitBraveFaith brave 80uy fft.Units.[1]
+
+        let edited =
+            FinalFantasyTactics.toSaveFile
+                (fft
+                 |> FinalFantasyTactics.withUnit 1 unit
+                 |> FinalFantasyTactics.withWarFunds (uint32 brave * 1001u)
+                 |> FinalFantasyTactics.withFurShopQuantity 5uy brave)
+                file
+
+        Assert.Empty(framesTheGameRejects edited)
+
+[<Fact>]
+let ``date and location are also written where the game loads them`` () =
+    let file = (loadCard ()).Files.[0]
+
+    let edited =
+        FinalFantasyTactics.toSaveFile
+            (FinalFantasyTactics.load file
+             |> FinalFantasyTactics.withSaveDate 4uy 22uy
+             |> FinalFantasyTactics.withMapPosition 24uy)
+            file
+
+    let at offset = BitConverter.ToUInt32(edited.Data, offset)
+    Assert.Equal((4u, 22u, 24u), (at 0x183C, at 0x1840, at 0x1848))
+    Assert.Empty(framesTheGameRejects edited)
+
+[<Fact>]
+let ``writing without edits keeps every byte`` () =
+    for file in (loadCard ()).Files do
+        Assert.Equal<byte[]>(file.Data, (FinalFantasyTactics.toSaveFile (FinalFantasyTactics.load file) file).Data)

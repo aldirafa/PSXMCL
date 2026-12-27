@@ -87,7 +87,7 @@ Next
 | Module | What it does |
 | --- | --- |
 | `MemoryCard` | Reads and writes 128 KB card images: directory, title frame, icon frames and each file's data. Tested with `.mcd` files. |
-| `FinalFantasyTactics` | Parses an FFT save block into typed records: main character, roster units, inventory, fur shop, options. Unknown bytes survive a round trip. |
+| `FinalFantasyTactics` | Parses an FFT save block into typed records: main character, roster units, inventory, fur shop, options. Unknown bytes survive a round trip. Keeps the game's per-frame parity bits right, with `FindBadParityFrames`, `IsParityValid` and `FixParity` to check or repair a save. |
 | `FinalFantasyTacticsEnums` | Typed helpers for palettes, gender flags, equipment slots and ability slots. |
 | `FinalFantasyTacticsStrings` | Turns raw values into text: item, job, zodiac, skillset and reaction/support/movement ability names, character identities, play time as `HH:MM:SS`, FFT's own text encoding. |
 | `FinalFantasyTacticsMechanics` | Battle mechanics: raw stats to the numbers shown in game (with or without equipment), level up and down, zodiac compatibility, EXP and JP formulas, Brave and Faith rules. |
@@ -189,6 +189,7 @@ The same unit without equipment has HP 912, MP 295, Speed 20, PA 32 and MA 25. B
 ## Good to know
 
 - **FFT text is not ASCII.** Names use the game's own character table. Use `encodeMainCharacterName` and `getMainCharacterName` (letters, digits and spaces) instead of writing bytes yourself.
+- **Edited saves stay loadable.** The game rejects a save whose per-frame parity bits are wrong ("Data may be damaged"). `ToSaveFile` keeps them right; `IsParityValid` checks a file that came from elsewhere. See the [wiki](https://github.com/aldirafa/PSXMCL/wiki/FFT-Save-Format).
 - **Values are not clamped.** PSXMCL does not enforce level, Brave or Faith limits. Your app decides what is allowed.
 - **Bad input fails loudly.** A card of the wrong size, a block outside 1 to 15, or save data of the wrong length throws an `ArgumentException` rather than writing a broken card.
 - **Damaged cards still open.** A cyclic or out-of-range block chain stops cleanly instead of throwing.

@@ -34,6 +34,61 @@ The 8 bytes at 0x0018 hold one bit for each of the 64 frames (128 bytes each) in
 
 The original game checks frames 3 to 59, *The Lion War of the Lions* frames 3 to 63. Neither checks frames 0 to 2, which include the header. `toSaveFile` updates the bits of the frames that were edited.
 
+Three helpers work on a whole save block (`SaveFile.Data` of 7 936 bytes):
+
+| Function | What it does |
+| --- | --- |
+| `FindBadParityFrames file` | The frames (counted from the start of the block, as above) whose bit does not match their contents, in order. Empty when the save is fine. |
+| `IsParityValid file` | `true` when that list is empty. |
+| `FixParity file` | A copy with the bit of every checked frame recomputed. The input is not modified. |
+
+`toSaveFile` already keeps the bits right, so these are for saves that did not come from it: a file written by another tool, one you patched byte by byte, or a quick check after saving. Frames 0 to 2 are not checked, because the game does not check them.
+
+```fsharp
+open PSXMCL
+
+let file = (MemoryCard.read "save.mcd").Files.[0]
+
+let bad = FinalFantasyTactics.findBadParityFrames file   // frames the game would reject
+printfn "valid: %b, bad frames: %d" (FinalFantasyTactics.isParityValid file) bad.Length
+
+let repaired = FinalFantasyTactics.fixParity file        // a copy with every bit recomputed
+```
+
+<details>
+<summary><b>C#</b></summary>
+
+```csharp
+using PSXMCL;
+
+var file = MemoryCard.Read("save.mcd").Files[0];
+
+int[] bad = FinalFantasyTactics.FindBadParityFrames(file);   // frames the game would reject
+Console.WriteLine($"valid: {FinalFantasyTactics.IsParityValid(file)}, bad frames: {bad.Length}");
+
+var repaired = FinalFantasyTactics.FixParity(file);          // a copy with every bit recomputed
+```
+
+</details>
+
+<details>
+<summary><b>Visual Basic .NET</b></summary>
+
+```vb
+Imports PSXMCL
+
+Dim file = MemoryCard.Read("save.mcd").Files(0)
+
+Dim bad As Integer() = FinalFantasyTactics.FindBadParityFrames(file)   ' frames the game would reject
+Console.WriteLine($"valid: {FinalFantasyTactics.IsParityValid(file)}, bad frames: {bad.Length}")
+
+Dim repaired = FinalFantasyTactics.FixParity(file)                     ' a copy with every bit recomputed
+```
+
+</details>
+
+A file that is not 7 936 bytes long makes all three throw `ArgumentException`.
+
 `RawData` keeps a full copy of the save, and `toSaveFile` writes edits on top of that copy. Bytes PSXMCL does not model are therefore written back exactly as they were read.
 
 ## Unit record

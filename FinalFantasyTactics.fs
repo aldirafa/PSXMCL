@@ -87,6 +87,17 @@ module FinalFantasyTactics =
     [<Literal>]
     let private OffFrameParity = 0x0018 // 0x0118; 8 bytes
 
+    // A full FFT save block holds 62 frames after the two header frames: 7 936 bytes.
+    [<Literal>]
+    let private SaveDataSize = 7936
+
+    [<Literal>]
+    let private FramesPerBlock = 64
+
+    // The game does not check frames 0 to 2 (title, icon and the header that holds the bits).
+    [<Literal>]
+    let private FirstCheckedFrame = 3
+
     [<Literal>]
     let private OffPlayerOptions = 0x1B84 // 0x1C84; 4 bytes
 
@@ -426,21 +437,40 @@ module FinalFantasyTactics =
 
     // ── Public API ────────────────────────────────────────────────────────────────
 
+    // The parity bit of a frame: 1 when the frame holds an odd number of 1 bits.
+    // `frame` counts from the start of the memory-card block, where SaveFile.Data begins at frame 2.
+    let private frameParity (data: byte[]) (frame: int) =
+        let size = MemoryCard.FrameSize
+        let start = (frame - 2) * size
+
+        let ones =
+            Seq.sum (seq { for i in start .. start + size - 1 -> Numerics.BitOperations.PopCount(uint32 data.[i]) })
+
+        ones % 2
+
+    let private storedParity (data: byte[]) (frame: int) =
+        int (data.[OffFrameParity + frame / 8] >>> (7 - frame % 8)) &&& 1
+
+    let private setParity (data: byte[]) (frame: int) =
+        let at = OffFrameParity + frame / 8
+        let mask = 0x80uy >>> (frame % 8)
+        data.[at] <- if frameParity data frame = 1 then data.[at] ||| mask else data.[at] &&& ~~~mask
+
+    let private checkParityLength (data: byte[]) =
+        if data.Length <> SaveDataSize then
+            invalidArg "saveFile" (sprintf "Parity covers a full save block of %d bytes, got %d." SaveDataSize data.Length)
+
     /// Updates the parity bit of every frame that differs from <paramref name="original"/>.
     /// The game refuses to load a save when a bit is wrong. It does not check frames 0 to 2
     /// (title, icon and the header that holds the bits), so those are left alone.
     let private updateFrameParity (original: byte[]) (buf: byte[]) =
         let size = MemoryCard.FrameSize
 
-        for frame in 3 .. buf.Length / size + 1 do
+        for frame in FirstCheckedFrame .. buf.Length / size + 1 do
             let start = (frame - 2) * size // SaveFile.Data begins at frame 2
-            let bytes = Array.sub buf start size
 
-            if bytes <> Array.sub original start size then
-                let ones = bytes |> Array.sumBy (fun b -> Numerics.BitOperations.PopCount(uint32 b))
-                let at = OffFrameParity + frame / 8
-                let mask = 0x80uy >>> (frame % 8)
-                buf.[at] <- if ones % 2 = 1 then buf.[at] ||| mask else buf.[at] &&& ~~~mask
+            if Array.sub buf start size <> Array.sub original start size then
+                setParity buf frame
 
     /// <summary>
     /// Loads FFT save data from a <see cref="MemoryCard.SaveFile"/>.
@@ -531,6 +561,54 @@ module FinalFantasyTactics =
         Array.blit fft.FurShopInventory 0 buf OffFurShopInventory (min fft.FurShopInventory.Length InventorySize)
         Array.blit fft.PlayerOptions 0 buf OffPlayerOptions (min fft.PlayerOptions.Length PlayerOptionsSize)
         updateFrameParity fft.RawData buf
+
+        { saveFile with Data = buf }
+
+    /// <summary>
+    /// Lists the frames of a save whose parity bit does not match the frame's contents.
+    /// </summary>
+    /// <param name="saveFile">A full FFT save block (7 936 bytes of <see cref="MemoryCard.SaveFile.Data"/>).</param>
+    /// <returns>
+    /// Frame numbers counted from the start of the memory-card block (frame 0 is the title, frame 2 the first frame
+    /// of <c>Data</c>), in ascending order. Empty when every checked frame is fine. Frames 0 to 2 are not checked,
+    /// as the game does not check them.
+    /// </returns>
+    /// <remarks>
+    /// The game refuses to load a save with a wrong bit ("Data may be damaged"). <c>ToSaveFile</c> keeps the bits
+    /// right, so use this to check a file written by another tool or one you patched byte by byte.
+    /// </remarks>
+    /// <exception cref="System.ArgumentException">Thrown when <c>Data</c> is not 7 936 bytes.</exception>
+    [<CompiledName("FindBadParityFrames")>]
+    let findBadParityFrames (saveFile: MemoryCard.SaveFile) : int[] =
+        let d = saveFile.Data
+        checkParityLength d
+
+        [| for frame in FirstCheckedFrame .. FramesPerBlock - 1 do
+               if frameParity d frame <> storedParity d frame then
+                   yield frame |]
+
+    /// <summary>Whether every frame the game checks has a matching parity bit.</summary>
+    /// <param name="saveFile">A full FFT save block (7 936 bytes of <see cref="MemoryCard.SaveFile.Data"/>).</param>
+    /// <exception cref="System.ArgumentException">Thrown when <c>Data</c> is not 7 936 bytes.</exception>
+    [<CompiledName("IsParityValid")>]
+    let isParityValid (saveFile: MemoryCard.SaveFile) : bool = (findBadParityFrames saveFile).Length = 0
+
+    /// <summary>
+    /// Returns a copy of a save in which the parity bit of every checked frame is recomputed from the frame's contents.
+    /// </summary>
+    /// <param name="saveFile">A full FFT save block (7 936 bytes of <see cref="MemoryCard.SaveFile.Data"/>).</param>
+    /// <remarks>
+    /// Use it for a file changed outside PSXMCL. Saves written by <c>ToSaveFile</c> already have correct bits, and the
+    /// input is never modified. Frames 0 to 2 are left as they are.
+    /// </remarks>
+    /// <exception cref="System.ArgumentException">Thrown when <c>Data</c> is not 7 936 bytes.</exception>
+    [<CompiledName("FixParity")>]
+    let fixParity (saveFile: MemoryCard.SaveFile) : MemoryCard.SaveFile =
+        checkParityLength saveFile.Data
+        let buf = Array.copy saveFile.Data
+
+        for frame in FirstCheckedFrame .. FramesPerBlock - 1 do
+            setParity buf frame
 
         { saveFile with Data = buf }
 

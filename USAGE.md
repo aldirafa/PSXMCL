@@ -500,6 +500,7 @@ The same module also has the guide's Brave and Faith rules: `GetInitialBraveFait
 - `FinalFantasyTactics` works with parsed save data, not raw memory-card sectors.
 - `FinalFantasyTacticsStrings` is intentionally presentation-only and does not mutate data.
 - Values are not range-checked: level, Brave and Faith limits are left to the application that uses the library.
+- The game refuses a save whose per-frame parity bits are wrong. `ToSaveFile` keeps them right; use `FindBadParityFrames`, `IsParityValid` or `FixParity` on a file that came from another tool. See the [wiki](https://github.com/aldirafa/PSXMCL/wiki/FFT-Save-Format).
 - Input that cannot be written safely (wrong card size, block index outside 1 to 15, wrong save-data length, a unit index outside the roster) throws an `ArgumentException` or `ArgumentOutOfRangeException`.
 - FFT stores text in its own character table. Always go through `encodeMainCharacterName`, `encodeUnitNickname` and the matching `get...` functions.
 - Need another display helper, such as for abilities or equipment slots? It can be added next to the current lookup functions. Open an issue or a pull request.

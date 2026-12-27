@@ -682,3 +682,64 @@ let ``date and location are also written where the game loads them`` () =
 let ``writing without edits keeps every byte`` () =
     for file in (loadCard ()).Files do
         Assert.Equal<byte[]>(file.Data, (FinalFantasyTactics.toSaveFile (FinalFantasyTactics.load file) file).Data)
+
+// ── Parity helpers ────────────────────────────────────────────────────────────
+
+/// A copy of a save with one bit flipped inside the given block frame (frame 2 is the first frame of Data).
+let private flipBitInFrame (frame: int) (file: MemoryCard.SaveFile) =
+    let data = Array.copy file.Data
+    data.[(frame - 2) * 128 + 5] <- data.[(frame - 2) * 128 + 5] ^^^ 0x01uy
+    { file with Data = data }
+
+[<Fact>]
+let ``parity helpers accept the sample saves`` () =
+    for file in (loadCard ()).Files do
+        Assert.Empty(FinalFantasyTactics.findBadParityFrames file)
+        Assert.True(FinalFantasyTactics.isParityValid file)
+
+[<Fact>]
+let ``parity helpers find exactly the frames that were damaged`` () =
+    let file = (loadCard ()).Files.[0]
+    let damaged = file |> flipBitInFrame 3 |> flipBitInFrame 40 |> flipBitInFrame 63
+    Assert.Equal<int[]>([| 3; 40; 63 |], FinalFantasyTactics.findBadParityFrames damaged)
+    Assert.False(FinalFantasyTactics.isParityValid damaged)
+
+[<Fact>]
+let ``parity helpers ignore the frames the game does not check`` () =
+    let file = (loadCard ()).Files.[0]
+    // frame 2 holds the header (and the bits themselves); a change there is not reported
+    Assert.True(FinalFantasyTactics.isParityValid (flipBitInFrame 2 file))
+
+[<Fact>]
+let ``fixParity repairs a damaged save and leaves its input alone`` () =
+    let file = (loadCard ()).Files.[0]
+    let damaged = file |> flipBitInFrame 9 |> flipBitInFrame 50
+    let before = Array.copy damaged.Data
+    let fixedFile = FinalFantasyTactics.fixParity damaged
+    Assert.True(FinalFantasyTactics.isParityValid fixedFile)
+    Assert.Equal<byte[]>(before, damaged.Data) // the input is not modified
+    Assert.False(FinalFantasyTactics.isParityValid damaged)
+    // only the parity bytes changed; the game's own bytes are the same
+    let changed = [ for i in 0 .. before.Length - 1 do if before.[i] <> fixedFile.Data.[i] then i ]
+    Assert.All(changed, (fun i -> Assert.InRange(i, 0x18, 0x1F)))
+
+[<Fact>]
+let ``fixParity on a good save changes nothing`` () =
+    for file in (loadCard ()).Files do
+        Assert.Equal<byte[]>(file.Data, (FinalFantasyTactics.fixParity file).Data)
+
+[<Fact>]
+let ``parity helpers reject data that is not a full save block`` () =
+    let file = (loadCard ()).Files.[0]
+    let short = { file with Data = Array.sub file.Data 0 7000 }
+    Assert.Throws<ArgumentException>(fun () -> FinalFantasyTactics.findBadParityFrames short |> ignore) |> ignore
+    Assert.Throws<ArgumentException>(fun () -> FinalFantasyTactics.isParityValid short |> ignore) |> ignore
+    Assert.Throws<ArgumentException>(fun () -> FinalFantasyTactics.fixParity short |> ignore) |> ignore
+
+[<Fact>]
+let ``saves written by toSaveFile pass the parity helpers`` () =
+    let file = (loadCard ()).Files.[0]
+    let fft = FinalFantasyTactics.load file
+    let edited = FinalFantasyTactics.toSaveFile (FinalFantasyTactics.withUnit 1 (FinalFantasyTactics.withUnitBraveFaith 100uy 80uy fft.Units.[1]) fft) file
+    Assert.True(FinalFantasyTactics.isParityValid edited)
+

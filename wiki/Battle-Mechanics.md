@@ -286,6 +286,19 @@ Console.WriteLine($"{range.Min} to {range.Max}, {gain}, {standing}")
 
 </details>
 
+## Mime in battle (observed in game)
+
+> **Not from the guide.** Aerostar's guide does not describe this. It comes from manual testing in the game: a unit whose job was set to Mime in the save, with abilities and equipment the game normally would not allow.
+
+| What was set | What the game did |
+| --- | --- |
+| Abilities in any slot (secondary, reaction, support, movement) | Ignored |
+| Equipment in any slot (weapon, shield, head, body, accessory) | Ignored, except for the attribute bonuses |
+| Attribute bonuses of equipment (for example HP, MP, PA, MA, such as the MA+1 of the Aegis Shield) | Still applied |
+| Evasion percentages of weapons and shields | Not applied |
+
+PSXMCL only writes what the save holds: the raw stats and the item and ability IDs. It never stores a final number, so the stats the game shows are always computed by the game from those values. `TryGetStatsWithEquipment` reproduces that calculation from the guide's tables, but it does not know about the Mime exception above, so for a Mime it can report more than the game shows.
+
 ## About the sources
 
 PSXMCL's tables were checked against the sample save: the class table gives plausible stats for every unit and the job-level thresholds match the stored levels, apart from the Dancer slot described above.

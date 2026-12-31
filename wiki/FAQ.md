@@ -49,6 +49,10 @@ VB is case-insensitive, so `Dim memoryCard = ...` clashes with the `MemoryCard` 
 
 `RawHp`, `RawMp`, `RawSp`, `RawPa` and `RawMa` are the 24-bit values stored in the save. The game derives the numbers it shows from them. PSXMCL does not convert between the two.
 
+## I gave a Mime abilities and equipment and they do nothing
+
+That is how the game behaves, not a problem with the save. In manual tests a Mime ignored every ability slot and every piece of equipment, apart from the attribute bonuses (HP, MP, PA, MA and so on), which still applied. See [Mime in battle](Battle-Mechanics#mime-in-battle-observed-in-game).
+
 ## Some character names appear under two IDs
 
 Use `FinalFantasyTacticsStrings.getCharacterIdentityName`. Several story characters have one ID for each incarnation, so a name such as Mustadio appears under more than one ID. An ID the table does not know is returned as `Character 0x..`.

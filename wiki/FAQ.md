@@ -51,7 +51,7 @@ VB is case-insensitive, so `Dim memoryCard = ...` clashes with the `MemoryCard` 
 
 ## I gave a Mime abilities and equipment and they do nothing
 
-That is how the game behaves, not a problem with the save. In manual tests the abilities stay in the save but never show up in the game (neither in the menu nor in battle), and the equipment does not show in the equip menu, formation or battle and is ignored, apart from the attribute bonuses (HP, MP, PA, MA and so on), which still applied. If you then save from inside the game, the game clears all of that Mime's equipment and abilities. Other jobs keep equipment they cannot normally wear through a save. See [Mime in battle](Battle-Mechanics#mime-in-battle-observed-in-game).
+That is how the game behaves, not a problem with the save. In manual tests the abilities stay in the save but never show up in the game (neither in the menu nor in battle), and the equipment does not show in the equip menu or the formation screen and is ignored. The attribute bonuses (HP, MP, PA, MA and so on) still applied on the formation screen, but were gone on the battle preparation screen and in battle. If you then save from inside the game, the game clears all of that Mime's equipment and abilities. Other jobs keep equipment they cannot normally wear through a save. See [Mime in battle](Battle-Mechanics#mime-in-battle-observed-in-game).
 
 ## My unit lost the equipment I edited in
 

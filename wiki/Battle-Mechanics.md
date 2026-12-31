@@ -292,7 +292,7 @@ Console.WriteLine($"{range.Min} to {range.Max}, {gain}, {standing}")
 
 | What was set | What the game did |
 | --- | --- |
-| Abilities in any slot (secondary, reaction, support, movement) | Ignored |
+| Abilities in any slot (secondary, reaction, support, movement) | Stay in the save, but are missing in the game: not in the menu and not in battle, just like a normal Mime |
 | Equipment in any slot (weapon, shield, head, body, accessory) | Ignored, except for the attribute bonuses |
 | Attribute bonuses of equipment (for example HP, MP, PA, MA, such as the MA+1 of the Aegis Shield) | Still applied |
 | Evasion percentages of weapons and shields | Not applied |

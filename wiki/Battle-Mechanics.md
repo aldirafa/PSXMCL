@@ -297,6 +297,8 @@ Console.WriteLine($"{range.Min} to {range.Max}, {gain}, {standing}")
 | Attribute bonuses of equipment (for example HP, MP, PA, MA, such as the MA+1 of the Aegis Shield) | Still applied |
 | Evasion percentages of weapons and shields | Not applied |
 
+**Saving in the game wipes them.** If you give a Mime abilities and equipment through a save editor and then load the save and save again from inside the game, all of that Mime's equipment and abilities come back empty (none). The values only survive as long as the game does not write the save itself, so a Mime edit is lost the first time you save in the game.
+
 PSXMCL only writes what the save holds: the raw stats and the item and ability IDs. It never stores a final number, so the stats the game shows are always computed by the game from those values. `TryGetStatsWithEquipment` reproduces that calculation from the guide's tables, but it does not know about the Mime exception above, so for a Mime it can report more than the game shows.
 
 ## Equipment the job cannot use (observed in game)

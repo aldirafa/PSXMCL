@@ -293,11 +293,19 @@ Console.WriteLine($"{range.Min} to {range.Max}, {gain}, {standing}")
 | What was set | What the game did |
 | --- | --- |
 | Abilities in any slot (secondary, reaction, support, movement) | Stay in the save, but are missing in the game: not in the menu and not in battle, just like a normal Mime |
-| Equipment in any slot (weapon, shield, head, body, accessory) | Does not show in the equip menu and is ignored, except for the attribute bonuses |
+| Equipment in any slot (weapon, shield, head, body, accessory) | Stays in the save, but does not show in the equip menu, in the formation or party roster screens, or in battle. It is ignored, except for the attribute bonuses |
 | Attribute bonuses of equipment (for example HP, MP, PA, MA, such as the MA+1 of the Aegis Shield) | Still applied |
 | Evasion percentages of weapons and shields | Not applied |
 
 PSXMCL only writes what the save holds: the raw stats and the item and ability IDs. It never stores a final number, so the stats the game shows are always computed by the game from those values. `TryGetStatsWithEquipment` reproduces that calculation from the guide's tables, but it does not know about the Mime exception above, so for a Mime it can report more than the game shows.
+
+## Equipment the job cannot use (observed in game)
+
+> **Not from the guide.** Also from manual testing.
+
+If a save editor equips an item the job could not normally wear (a Dancer in a Robe of Lords, or with a gun), the item stays in the save. As soon as you change that unit's abilities on the formation screen (secondary, reaction and so on), the game takes off the improper equipment by itself.
+
+So an edit like this is not permanent in a normal play session. If the item must stay, do not touch the unit's abilities in the game afterwards. PSXMCL does not check which items a job may wear.
 
 ## About the sources
 

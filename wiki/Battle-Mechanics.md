@@ -286,6 +286,29 @@ Console.WriteLine($"{range.Min} to {range.Max}, {gain}, {standing}")
 
 </details>
 
+## Mime in battle (observed in game)
+
+> **Not from the guide.** Aerostar's guide does not describe this. It comes from manual testing in the game: a unit whose job was set to Mime in the save, with abilities and equipment the game normally would not allow.
+
+| What was set | What the game did |
+| --- | --- |
+| Abilities in any slot (secondary, reaction, support, movement) | Stay in the save, but are missing in the game: not in the menu and not in battle, just like a normal Mime |
+| Equipment in any slot (weapon, shield, head, body, accessory) | Stays in the save, but does not show in the equip menu or the formation and party roster screens. Bonuses still apply on the formation screen (next row). By the battle preparation screen the bonuses are gone too, and so is the equipment as far as the game is concerned (a card opened after a battle and an in-game save showed the Mime's equipment empty; the card only changes when the game saves, so this cannot tell apart wiped by the battle and wiped by that save) |
+| Attribute bonuses of equipment (for example HP, MP, PA, MA) | Applied on the formation screen right after loading, even though the equipment list is empty. Example: Head and Body items that add MP plus a Bracer gave MP 175 instead of 121 and ATK 35 instead of 32. They are gone on the battle preparation screen and in battle (MP 121, ATK 32 again) |
+| Evasion percentages of weapons and shields | Not applied |
+
+**Saving in the game wipes them.** If you give a Mime abilities and equipment through a save editor, load the save, and save again from inside the game, the Mime's equipment and abilities are empty (none) right after that save. The bonuses go with them: ATK went from 35 back to 32 after the save. This only happens to a Mime. A Dancer wearing items a Dancer cannot normally wear kept all of them through the same save (see below).
+
+PSXMCL only writes what the save holds: the raw stats and the item and ability IDs. It never stores a final number, so the stats the game shows are always computed by the game from those values. `TryGetStatsWithEquipment` reproduces that calculation from the guide's tables, but it does not know about the Mime exception above, so for a Mime it can report more than the game shows. It also does not cap HP and MP at 999: one level 99 Mime was computed as 1084 HP and the game showed 999 / 999. The game shows more than 999 only for units with the "stats shown as ???" flag (the Lucavi-style display). Aerostar's GameShark Handbook describes that flag as a battle-time unit setting, not as a field of the save, so PSXMCL does not touch it. The cap itself was seen in testing; this page does not claim it comes from a guide.
+
+## Equipment the job cannot use (observed in game)
+
+> **Not from the guide.** Also from manual testing.
+
+If a save editor equips an item the job could not normally wear (a Dancer in a Robe of Lords, or with a gun), the item stays in the save and shows in the game, and it survives saving from inside the game (a Dancer in a Lordly Robe was unchanged after a save). As soon as you change that unit's abilities on the formation screen (secondary, reaction and so on), the game takes off the improper equipment by itself.
+
+So an edit like this is not permanent in a normal play session. If the item must stay, do not touch the unit's abilities in the game afterwards. PSXMCL does not check which items a job may wear.
+
 ## About the sources
 
 PSXMCL's tables were checked against the sample save: the class table gives plausible stats for every unit and the job-level thresholds match the stored levels, apart from the Dancer slot described above.

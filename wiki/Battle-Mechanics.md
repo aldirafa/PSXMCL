@@ -293,7 +293,7 @@ Console.WriteLine($"{range.Min} to {range.Max}, {gain}, {standing}")
 | What was set | What the game did |
 | --- | --- |
 | Abilities in any slot (secondary, reaction, support, movement) | Stay in the save, but are missing in the game: not in the menu and not in battle, just like a normal Mime |
-| Equipment in any slot (weapon, shield, head, body, accessory) | Stays in the save, but does not show in the equip menu or the formation and party roster screens. Bonuses still apply on the formation screen (next row). By the battle preparation screen the bonuses are gone too, and so is the equipment as far as the game is concerned (whether the save data is cleared at that point was not checked) |
+| Equipment in any slot (weapon, shield, head, body, accessory) | Stays in the save, but does not show in the equip menu or the formation and party roster screens. Bonuses still apply on the formation screen (next row). By the battle preparation screen the bonuses are gone too, and so is the equipment as far as the game is concerned (a card opened after a battle and an in-game save showed the Mime's equipment empty; the card only changes when the game saves, so this cannot tell apart wiped by the battle and wiped by that save) |
 | Attribute bonuses of equipment (for example HP, MP, PA, MA) | Applied on the formation screen right after loading, even though the equipment list is empty. Example: Head and Body items that add MP plus a Bracer gave MP 175 instead of 121 and ATK 35 instead of 32. They are gone on the battle preparation screen and in battle (MP 121, ATK 32 again) |
 | Evasion percentages of weapons and shields | Not applied |
 

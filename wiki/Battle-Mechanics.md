@@ -294,18 +294,18 @@ Console.WriteLine($"{range.Min} to {range.Max}, {gain}, {standing}")
 | --- | --- |
 | Abilities in any slot (secondary, reaction, support, movement) | Stay in the save, but are missing in the game: not in the menu and not in battle, just like a normal Mime |
 | Equipment in any slot (weapon, shield, head, body, accessory) | Stays in the save, but does not show in the equip menu, in the formation or party roster screens, or in battle. It is ignored, except for the attribute bonuses |
-| Attribute bonuses of equipment (for example HP, MP, PA, MA, such as the MA+1 of the Aegis Shield) | Still applied |
+| Attribute bonuses of equipment (for example HP, MP, PA, MA, such as the MA+1 of the Aegis Shield) | Still applied, also on the unit's status screen. Example: a Mime with a Bracer in the accessory slot showed ATK 35 instead of 32, while the equipment list stayed empty |
 | Evasion percentages of weapons and shields | Not applied |
 
-**Saving in the game wipes them.** If you give a Mime abilities and equipment through a save editor and then load the save and save again from inside the game, all of that Mime's equipment and abilities come back empty (none). The values only survive as long as the game does not write the save itself, so a Mime edit is lost the first time you save in the game.
+**Saving in the game wipes them.** If you give a Mime abilities and equipment through a save editor, load the save, and save again from inside the game, the Mime's equipment and abilities are empty (none) right after that save. The bonuses go with them: in the example above ATK went from 35 back to 32 after the save. This only happens to a Mime. A Dancer wearing items a Dancer cannot normally wear kept all of them through the same save (see below).
 
-PSXMCL only writes what the save holds: the raw stats and the item and ability IDs. It never stores a final number, so the stats the game shows are always computed by the game from those values. `TryGetStatsWithEquipment` reproduces that calculation from the guide's tables, but it does not know about the Mime exception above, so for a Mime it can report more than the game shows.
+PSXMCL only writes what the save holds: the raw stats and the item and ability IDs. It never stores a final number, so the stats the game shows are always computed by the game from those values. `TryGetStatsWithEquipment` reproduces that calculation from the guide's tables, but it does not know about the Mime exception above, so for a Mime it can report more than the game shows. It also does not cap HP and MP at 999 like the game's screens do: one level 99 Mime was computed as 1084 HP and the game showed 999 / 999.
 
 ## Equipment the job cannot use (observed in game)
 
 > **Not from the guide.** Also from manual testing.
 
-If a save editor equips an item the job could not normally wear (a Dancer in a Robe of Lords, or with a gun), the item stays in the save. As soon as you change that unit's abilities on the formation screen (secondary, reaction and so on), the game takes off the improper equipment by itself.
+If a save editor equips an item the job could not normally wear (a Dancer in a Robe of Lords, or with a gun), the item stays in the save and shows in the game, and it survives saving from inside the game (a Dancer in a Lordly Robe was unchanged after a save). As soon as you change that unit's abilities on the formation screen (secondary, reaction and so on), the game takes off the improper equipment by itself.
 
 So an edit like this is not permanent in a normal play session. If the item must stay, do not touch the unit's abilities in the game afterwards. PSXMCL does not check which items a job may wear.
 
